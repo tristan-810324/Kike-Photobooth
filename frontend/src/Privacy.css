@@ -1,0 +1,362 @@
+/* ===== Privacy page (/privacy) =====
+   Desktop: kasya sa isang screen, walang kailangang i-scroll.
+   Mobile: bumabalik sa normal na scroll. */
+
+.privacy {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--kike-cream) url("/images/2ndbackgound.webp") center / cover no-repeat;
+  color: var(--kike-plum);
+  padding: 0 clamp(1.25rem, 4vw, 5rem);
+}
+
+/* Header */
+.privacy-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(0.6rem, 2vh, 1.25rem) 0;
+}
+
+.privacy-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.privacy-brand-mark {
+  font-family: "Fraunces", serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.4rem, 3vh, 1.7rem);
+  letter-spacing: -0.02em;
+  color: var(--kike-crimson);
+}
+
+.privacy-brand-sub {
+  font-family: "Fraunces", serif;
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--kike-rose);
+}
+
+.privacy-back {
+  font-family: "Nunito", sans-serif;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--kike-plum);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.privacy-back:hover,
+.privacy-back:focus-visible {
+  color: var(--kike-crimson);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  outline: none;
+}
+
+/* Hero */
+.privacy-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 3rem);
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(0.25rem, 1.5vh, 1rem) 0 clamp(0.5rem, 2vh, 1.5rem);
+}
+
+.privacy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 clamp(0.5rem, 1.6vh, 1rem);
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(194, 64, 92, 0.1);
+  border: 1px solid rgba(194, 64, 92, 0.25);
+  font-family: "Nunito", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--kike-crimson);
+}
+
+.privacy-title {
+  margin: 0;
+  font-family: "Fraunces", serif;
+  font-size: clamp(2.2rem, 5.6vh, 4.2rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--kike-crimson);
+}
+
+.privacy-title em {
+  display: block;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--kike-rose);
+}
+
+.privacy-lead {
+  margin: clamp(0.5rem, 1.5vh, 1rem) 0 0;
+  font-family: "Nunito", sans-serif;
+  font-size: clamp(0.95rem, 2vh, 1.15rem);
+  line-height: 1.5;
+  color: var(--kike-plum);
+  opacity: 0.85;
+}
+
+.privacy-shield {
+  justify-self: center;
+  width: clamp(120px, 26vh, 230px);
+  height: auto;
+}
+
+/* Body: sidebar + sections (kumukuha ng natitirang espasyo) */
+.privacy-body {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  gap: clamp(1rem, 3vw, 3rem);
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-bottom: clamp(0.5rem, 1.5vh, 1rem);
+}
+
+.privacy-toc {
+  align-self: center;
+  padding: clamp(0.8rem, 2vh, 1.25rem) 1.2rem clamp(0.3rem, 1vh, 0.6rem);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(194, 64, 92, 0.18);
+}
+
+.privacy-toc-title {
+  margin: 0 0 0.35rem;
+  text-align: center;
+  font-family: "Fraunces", serif;
+  font-size: clamp(1.1rem, 2.6vh, 1.35rem);
+  font-weight: 600;
+  color: var(--kike-crimson);
+}
+
+.privacy-toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.privacy-toc li + li {
+  border-top: 1px solid rgba(194, 64, 92, 0.2);
+}
+
+.privacy-toc a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 10px;
+  text-align: center;
+  padding: clamp(0.4rem, 1.2vh, 0.75rem) 0.1rem;
+  font-family: "Nunito", sans-serif;
+  font-weight: 700;
+  font-size: clamp(0.85rem, 1.9vh, 0.95rem);
+  color: var(--kike-crimson);
+  text-decoration: none;
+  transition: color 0.2s ease, padding-left 0.2s ease;
+}
+
+.privacy-toc a:hover,
+.privacy-toc a:focus-visible {
+  color: var(--kike-rose);
+  outline: none;
+}
+
+/* Naka-highlight na item sa TOC */
+.privacy-toc a.is-active {
+  color: #fff;
+  background: var(--kike-crimson);
+  box-shadow: 0 6px 14px rgba(138, 16, 40, 0.25);
+}
+
+.privacy-toc a::after {
+  content: "›";
+  font-size: 1.1em;
+  line-height: 1;
+  opacity: 0.8;
+}
+
+/* Sections: dalawang column sa desktop para hindi humaba */
+.privacy-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.privacy-section {
+  display: grid;
+  grid-template-columns: clamp(34px, 4.5vh, 44px) minmax(0, 1fr);
+  gap: 0 clamp(0.6rem, 1.2vw, 1rem);
+  position: relative;
+  padding: clamp(0.7rem, 2.2vh, 1.3rem) clamp(0.8rem, 1.6vw, 1.2rem);
+  border-radius: 18px;
+  scroll-margin-top: 1rem;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Hairline sa pagitan ng mga section */
+.privacy-section + .privacy-section::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: clamp(0.8rem, 1.6vw, 1.2rem);
+  right: clamp(0.8rem, 1.6vw, 1.2rem);
+  height: 1px;
+  background: rgba(194, 64, 92, 0.3);
+}
+
+.privacy-section.is-active::before {
+  opacity: 0;
+}
+
+/* Naka-highlight na section: malambot na rose tint at accent bar sa kaliwa */
+.privacy-section.is-active {
+  background: rgba(194, 64, 92, 0.1);
+  box-shadow: inset 4px 0 0 var(--kike-rose);
+}
+
+.privacy-section-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(34px, 4.5vh, 44px);
+  height: clamp(34px, 4.5vh, 44px);
+  color: var(--kike-rose);
+  margin-top: 0.1rem;
+}
+
+.privacy-section-icon svg {
+  width: clamp(20px, 3vh, 26px);
+  height: clamp(20px, 3vh, 26px);
+}
+
+.privacy-section h2 {
+  margin: 0 0 0.35rem;
+  font-family: "Fraunces", serif;
+  font-size: clamp(1.15rem, 2.8vh, 1.55rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--kike-crimson);
+}
+
+.privacy-section p {
+  margin: 0 0 0.3rem;
+  font-family: "Nunito", sans-serif;
+  font-size: clamp(0.82rem, 1.9vh, 0.98rem);
+  line-height: 1.5;
+  color: var(--kike-plum);
+}
+
+.privacy-inline-link {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-family: "Fraunces", serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--kike-crimson);
+  text-decoration: underline;
+  text-decoration-color: var(--kike-rose);
+  text-underline-offset: 5px;
+  transition: color 0.2s ease;
+}
+
+.privacy-inline-link:hover,
+.privacy-inline-link:focus-visible {
+  color: var(--kike-rose);
+  outline: none;
+}
+
+/* Footer: isang linya lang */
+.privacy-footer {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(0.4rem, 1.2vh, 0.75rem) 0 clamp(0.5rem, 1.5vh, 1rem);
+  border-top: 1px solid rgba(194, 64, 92, 0.3);
+  text-align: center;
+}
+
+.privacy-footer p {
+  margin: 0;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+/* Tablet at mobile: normal na scroll, isang column */
+@media (max-width: 900px) {
+  .privacy {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .privacy-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .privacy-shield {
+    width: min(60%, 260px);
+    justify-self: center;
+  }
+
+  .privacy-body {
+    grid-template-columns: 1fr;
+    flex: none;
+  }
+
+  .privacy-toc {
+    align-self: stretch;
+  }
+
+  .privacy-toc-title,
+  .privacy-toc a {
+    text-align: center;
+  }
+
+  .privacy-section {
+    padding: 1.2rem clamp(0.8rem, 2vw, 1.2rem);
+  }
+
+  .privacy-section h2 {
+    font-size: 1.45rem;
+  }
+
+  .privacy-section p {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .privacy-toc a,
+  .privacy-back {
+    transition: none;
+  }
+}

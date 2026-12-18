@@ -1,0 +1,681 @@
+/* ===== Hero: buong eksena ===== */
+.hero {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #cfe6f2;
+}
+
+/* Hiwalay na wrapper para sa scroll zoom, para hindi mag-away sa intro animation */
+.hero-stage {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.hero-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 60% 50%;
+}
+
+/* ===== Mga talulot ng sakura ===== */
+.petals {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.petal {
+  position: absolute;
+  top: -5%;
+  left: var(--x);
+  width: var(--s);
+  height: calc(var(--s) * 0.7);
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, #ffe3ea, #f4a6b8);
+  opacity: 0.85;
+  animation: petal-fall var(--d) linear var(--delay) infinite;
+}
+
+@keyframes petal-fall {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(80px, 115vh, 0) rotate(420deg);
+  }
+}
+
+/* ===== Headline ===== */
+/* Banayad na scrim sa kaliwa para mabasa ang text, pero hindi natatakpan ang eksena */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(74, 20, 46, 0.26) 0%,
+      rgba(74, 20, 46, 0) 26%
+    ),
+    linear-gradient(
+      100deg,
+      rgba(74, 20, 46, 0.55) 0%,
+      rgba(74, 20, 46, 0.36) 32%,
+      rgba(74, 20, 46, 0.08) 58%,
+      rgba(74, 20, 46, 0) 72%
+    );
+}
+
+/* Nasa gitna ng screen ang buong text block */
+.hero-copy {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: auto;
+  translate: none; /* tinatanggal ang lumang -50% na nagtutulak pataas (styles.css) */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 1.25rem;
+  padding: clamp(4rem, 14vh, 9rem) clamp(1.25rem, 6vw, 7rem) 0;
+  text-align: left;
+  color: #fff;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font-family: "Nunito", sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hero-lead {
+  margin: 0;
+  max-width: 32rem;
+  font-family: "Nunito", sans-serif;
+  font-size: clamp(1.05rem, 1.4vw, 1.3rem);
+  font-weight: 600;
+  line-height: 1.6;
+  text-shadow: 0 1px 12px rgba(30, 24, 40, 0.5);
+}
+
+/* Brand sa itaas: "kike." + "photobooth" */
+.hero-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.brand-mark {
+  font-family: "Fraunces", serif;
+  font-size: 1.9rem;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.btn-icon {
+  flex-shrink: 0;
+}
+
+/* Text link para sa pangalawang aksyon */
+.link-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.5rem 0;
+  color: #fff;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: #ffb8c9;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
+}
+
+.link-ghost:hover,
+.link-ghost:focus-visible {
+  text-decoration-thickness: 2px;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1.25rem 1.5rem;
+  margin-top: 0.25rem;
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.4rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-shadow: 0 1px 10px rgba(30, 24, 40, 0.5);
+}
+
+.hero-meta li {
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* Panel sa likod ng text: nagpapalinaw ng contrast sa maliwanag na langit */
+.hero-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+  max-width: min(38rem, 90vw);
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+/* ===== Buttons (iisang sistema para sa buong page) ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.95rem 1.7rem;
+  border-radius: 999px;
+  font-family: "Nunito", sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn:focus-visible {
+  outline: 3px solid #ffd1dc;
+  outline-offset: 3px;
+}
+
+.btn-primary {
+  gap: 0.7rem;
+  padding: 0.95rem 1.6rem;
+  font-size: 1.05rem;
+  background: linear-gradient(180deg, var(--kike-crimson-hi) 0%, var(--kike-crimson) 100%);
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(138, 16, 40, 0.28);
+}
+
+.btn-primary:hover,
+.btn-primary:focus-visible {
+  background: linear-gradient(180deg, var(--kike-crimson) 0%, var(--kike-crimson-dk) 100%);
+  box-shadow: 0 14px 28px rgba(138, 16, 40, 0.34);
+  transform: translateY(-2px);
+}
+
+.btn-primary:focus-visible {
+  outline: 3px solid #ffd1dc;
+  outline-offset: 3px;
+}
+
+/* Arrow sa dulo ng button; gumagalaw kapag hover */
+.btn-arrow {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+.btn-primary:hover .btn-arrow {
+  transform: translateX(4px);
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.btn-ghost:hover,
+.btn-ghost:focus-visible {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.hero-title {
+  margin: 0;
+  font-family: "Fraunces", serif;
+  font-weight: 600;
+  font-size: clamp(2.4rem, 4.8vw, 4.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow:
+    0 2px 14px rgba(30, 24, 40, 0.45),
+    0 0 40px rgba(30, 24, 40, 0.25);
+}
+
+.hero-title .line {
+  display: block;
+}
+
+.hero-title .em {
+  font-style: italic;
+  font-weight: 500;
+  color: #ffb8c9;
+}
+
+/* ===== Hint sa ibaba ===== */
+.hero-hint {
+  position: absolute;
+  bottom: 4vh;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: rgba(58, 24, 40, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #fff;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ===== Section sa ibaba (lumalabas habang nag-i-scroll) ===== */
+.hero-next {
+  min-height: 70vh;
+  padding: 6rem clamp(2rem, 7vw, 8rem);
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: left;
+  color: var(--kike-plum);
+  background: var(--kike-cream) url("/images/2ndbackgound.webp") center / cover no-repeat;
+}
+
+.hero-next-eyebrow {
+  margin: 0;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kike-rose);
+}
+
+.hero-next-title {
+  margin: 0;
+  font-family: "Fraunces", serif;
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--kike-crimson);
+}
+
+
+/* ===== Section sa ibaba: larawan at text ===== */
+.hero-next-art {
+  justify-self: center;
+  width: min(480px, 40vw);
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.hero-next-steps {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.1rem;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--kike-plum);
+}
+
+.hero-next-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.hero-next-steps li + li {
+  padding-left: 1.1rem;
+  border-left: 1px solid rgba(74, 20, 46, 0.2);
+}
+
+.hero-next-steps svg {
+  color: var(--kike-rose);
+  flex-shrink: 0;
+}
+
+.hero-next-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-self: start;
+  gap: 0.9rem;
+  min-width: 0;
+  max-width: none;
+}
+
+/* Tablet at phone: larawan sa itaas, text sa ibaba */
+@media (max-width: 900px) {
+  .hero-next {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    padding: 3.5rem 1.5rem 4.5rem;
+    gap: 2rem;
+  }
+
+  .hero-next-copy {
+    align-items: center;
+    margin: 0 auto;
+    max-width: 34rem;
+  }
+
+  .hero-next-art {
+    width: min(420px, 70%);
+  }
+
+  .hero-next-title {
+    font-size: clamp(2.2rem, 6vw, 3.2rem);
+  }
+
+  .hero-next-copy .hero-next-text {
+    margin: 0 auto;
+    white-space: normal;
+  }
+
+  .hero-next-steps {
+    justify-content: center;
+    gap: 0.6rem 1.25rem;
+  }
+
+  .hero-next-steps li + li {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  .hero-next-actions {
+    justify-content: center;
+  }
+}
+
+/* Phone: single column, stacked steps, full-width actions */
+@media (max-width: 640px) {
+  .hero-next {
+    min-height: 0;
+    padding: 2rem 1.25rem 2.25rem;
+    gap: 1rem;
+  }
+
+  .hero-next-art {
+    width: min(210px, 56%);
+  }
+
+  .hero-next-copy {
+    gap: 0.6rem;
+  }
+
+  .hero-next-title {
+    font-size: clamp(1.8rem, 8vw, 2.2rem);
+  }
+
+  .hero-next-copy .hero-next-text {
+    font-size: 0.92rem;
+    line-height: 1.5;
+    max-width: 32ch;
+    white-space: normal;
+  }
+
+  .hero-next-steps {
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    width: 100%;
+  }
+
+  .hero-next-steps li {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 0.35rem;
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  .hero-next-steps li + li {
+    border-left: 1px solid rgba(74, 20, 46, 0.2);
+    padding-left: 0.5rem;
+  }
+
+  .hero-next-actions {
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+  }
+
+  .hero-next-actions .btn {
+    width: min(280px, 100%);
+    justify-content: center;
+  }
+
+  .hero-next-actions .link-ghost {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+.hero-next-text {
+  margin: 0;
+  max-width: none;
+  white-space: nowrap;
+  font-family: "Nunito", sans-serif;
+  font-size: clamp(0.95rem, 1.05vw, 1.05rem);
+  line-height: 1.6;
+  color: var(--kike-plum);
+  opacity: 0.85;
+  text-wrap: balance;
+}
+
+.hero-next-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(194, 64, 92, 0.1);
+  border: 1px solid rgba(194, 64, 92, 0.25);
+}
+
+.hero-next-title {
+  font-size: clamp(2.4rem, 4.6vw, 3.8rem);
+}
+
+.hero-next-title em {
+  display: block;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--kike-rose);
+}
+
+.hero-next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.5rem;
+  margin-top: 0.4rem;
+}
+
+.link-ghost--dark {
+  color: var(--kike-plum);
+  text-decoration-color: var(--kike-rose);
+}
+
+.link-ghost--dark:hover,
+.link-ghost--dark:focus-visible {
+  color: var(--kike-rose);
+}
+
+/* =====================================================
+   RESPONSIVE
+   Malinis na espasyo sa kaliwang-itaas ng bawat larawan:
+   text sa taas, karakter sa ibaba.
+   ===================================================== */
+
+/* Tablet na nakahiga (landscape) */
+@media (min-width: 641px) and (max-width: 1024px) and (orientation: landscape) {
+  .hero-copy {
+    padding: clamp(6.5rem, 18vh, 9rem) 5vw 0;
+  }
+
+  .hero-panel {
+    max-width: min(34rem, 60vw);
+    gap: 1.1rem;
+  }
+
+  .hero-title {
+    font-size: clamp(2.6rem, 5.4vw, 4.2rem);
+  }
+
+  .hero-lead {
+    font-size: 1.1rem;
+  }
+
+  .btn {
+    padding: 0.85rem 1.4rem;
+    font-size: 0.95rem;
+  }
+}
+
+/* Tablet na nakatayo (portrait) at phone (portrait) */
+@media (max-width: 1024px) and (orientation: portrait) {
+  .hero-copy {
+    padding: clamp(6.5rem, 15dvh, 8.5rem) 6vw 0;
+    justify-content: flex-start;
+  }
+
+  .hero-panel {
+    max-width: 100%;
+    gap: 1rem;
+  }
+
+  .hero-title {
+    font-size: clamp(2.6rem, 8vw, 4.2rem);
+  }
+
+  .hero-lead {
+    max-width: 30rem;
+    font-size: 1.05rem;
+  }
+
+  /* Gradient mula sa itaas para mabasa ang text */
+  .hero::before {
+    background: linear-gradient(
+      180deg,
+      rgba(74, 20, 46, 0.5) 0%,
+      rgba(74, 20, 46, 0.28) 38%,
+      rgba(74, 20, 46, 0.08) 62%,
+      rgba(74, 20, 46, 0) 80%
+    );
+  }
+
+  .hero-scene {
+    object-position: 50% 50%;
+  }
+}
+
+/* Phone (portrait) */
+@media (max-width: 640px) and (orientation: portrait) {
+  .hero-copy {
+    padding: clamp(6rem, 13dvh, 7.5rem) 6vw 0;
+  }
+
+  .hero-title {
+    font-size: clamp(2.3rem, 11vw, 3.2rem);
+  }
+
+  .hero-lead {
+    font-size: 1rem;
+  }
+
+  /* Malaking tap target sa phone */
+  .hero-actions {
+    width: 100%;
+    gap: 0.9rem 1.25rem;
+  }
+
+  .btn,
+  .link-ghost {
+    min-height: 44px;
+  }
+}
+
+/* Maikling screen (landscape phone) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero-copy {
+    padding-top: 5.5rem;
+  }
+
+  .hero-panel {
+    gap: 0.6rem;
+  }
+
+  .hero-title {
+    font-size: clamp(1.8rem, 4.2vw, 2.6rem);
+  }
+
+  .hero-lead {
+    font-size: 0.95rem;
+  }
+}
+
+/* ===== Para sa mga naka-"reduce motion" ===== */
+@media (prefers-reduced-motion: reduce) {
+  .petal {
+    display: none;
+  }
+}

@@ -1,0 +1,149 @@
+/* ===== Footer (iisang palette at type system ng buong site) ===== */
+.site-footer {
+  position: relative;
+  padding: clamp(2.5rem, 5vw, 4rem) clamp(1.25rem, 5vw, 6rem) clamp(1.5rem, 3vw, 2.25rem);
+  background: var(--kike-cream) url("/images/keki-sakura-background (2).webp") center / cover no-repeat;
+  color: var(--kike-plum);
+  overflow: hidden;
+}
+
+.footer-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2.5rem 3rem;
+}
+
+.footer-logo {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  font-family: "Fraunces", serif;
+  font-style: italic;
+}
+
+.footer-logo-mark {
+  font-size: clamp(3rem, 6vw, 4.6rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--kike-crimson);
+}
+
+.footer-logo-sub {
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  font-weight: 500;
+  color: var(--kike-rose);
+}
+
+.footer-tagline {
+  margin: 0.75rem 0 0;
+  font-family: "Fraunces", serif;
+  font-style: italic;
+  font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+  color: var(--kike-plum);
+}
+
+.footer-tagline span {
+  font-weight: 600;
+  color: var(--kike-crimson);
+}
+
+.footer-cols {
+  display: flex;
+  gap: clamp(2.5rem, 6vw, 5rem);
+}
+
+.footer-heading {
+  margin: 0 0 0.6rem;
+  font-family: "Fraunces", serif;
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+  font-weight: 600;
+  color: var(--kike-crimson);
+}
+
+.footer-col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.footer-col a {
+  position: relative;
+  font-family: "Fraunces", serif;
+  font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+  font-weight: 500;
+  color: var(--kike-plum);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-col a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 0;
+  height: 1px;
+  background: var(--kike-crimson);
+  transition: width 0.25s ease;
+}
+
+.footer-col a:hover,
+.footer-col a:focus-visible {
+  color: var(--kike-crimson);
+  outline: none;
+}
+
+.footer-col a:hover::after,
+.footer-col a:focus-visible::after {
+  width: 100%;
+}
+
+.footer-rule {
+  margin: clamp(2rem, 4vw, 3rem) 0 0;
+  border: 0;
+  height: 1px;
+  background: rgba(194, 64, 92, 0.45);
+}
+
+.footer-family {
+  display: block;
+  width: min(100%, 980px);
+  height: auto;
+  margin: clamp(0.5rem, 2vw, 1.25rem) auto 0;
+  filter: drop-shadow(0 14px 18px rgba(120, 30, 50, 0.12));
+}
+
+.footer-copy {
+  margin: clamp(0.5rem, 1.5vw, 1rem) 0 0;
+  text-align: center;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--kike-plum);
+  opacity: 0.85;
+}
+
+@media (max-width: 640px) {
+  .footer-top {
+    flex-direction: column;
+  }
+
+  .footer-cols {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-col a,
+  .footer-col a::after {
+    transition: none;
+  }
+}

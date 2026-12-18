@@ -1,0 +1,368 @@
+/* ===== Contact page (/contact) ===== */
+.contact {
+  min-height: 100vh;
+  min-height: 100svh;
+  background: var(--kike-cream) url("/images/2ndbackgound.webp") center / cover fixed no-repeat;
+  color: var(--kike-plum);
+  padding: 0 clamp(1.25rem, 4vw, 5rem) 1.5rem;
+}
+
+.contact > * {
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Header */
+.contact-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 0;
+}
+
+.contact-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.contact-brand-mark {
+  font-family: "Fraunces", serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
+  color: var(--kike-crimson);
+}
+
+.contact-brand-sub {
+  font-family: "Fraunces", serif;
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--kike-rose);
+}
+
+.contact-back {
+  font-family: "Nunito", sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--kike-plum);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.contact-back:hover,
+.contact-back:focus-visible {
+  color: var(--kike-crimson);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  outline: none;
+}
+
+/* Hero */
+.contact-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 3rem);
+  padding: clamp(0.25rem, 1vw, 0.75rem) 0 clamp(0.75rem, 2vh, 1.5rem);
+}
+
+.contact-title {
+  margin: 0;
+  font-family: "Fraunces", serif;
+  font-size: clamp(2.2rem, 4.6vw, 3.6rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--kike-crimson);
+}
+
+.contact-title em {
+  display: block;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--kike-rose);
+}
+
+.contact-lead {
+  margin: 1rem 0 0;
+  font-family: "Nunito", sans-serif;
+  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+  color: var(--kike-plum);
+  opacity: 0.85;
+}
+
+.contact-duo {
+  justify-self: center;
+  width: min(100%, 380px);
+  height: auto;
+}
+
+/* Cards */
+.contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(1rem, 2.5vw, 2rem);
+  align-items: stretch;
+}
+
+.contact-card {
+  border-radius: 22px;
+  padding: clamp(0.9rem, 1.8vw, 1.4rem);
+}
+
+.contact-form-card {
+  background: rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(194, 64, 92, 0.18);
+}
+
+.contact-side-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: rgba(194, 64, 92, 0.12);
+  border: 1px solid rgba(194, 64, 92, 0.2);
+}
+
+.contact-card-title {
+  margin: 0 0 0.9rem;
+  font-family: "Fraunces", serif;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--kike-crimson);
+}
+
+/* Form */
+.contact-form {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(100px, 130px) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.2rem 0.9rem;
+}
+
+.field label {
+  font-family: "Nunito", sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--kike-crimson);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 0.55rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid rgba(138, 16, 40, 0.16);
+  background: rgba(253, 238, 228, 0.55);
+  box-shadow: inset 0 1px 2px rgba(74, 20, 46, 0.05);
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  color: var(--kike-plum);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Dropdown list: kulay ng palette, hindi ang default na grey */
+.field select {
+  color-scheme: light;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.4rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a1028' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+}
+
+.field select option {
+  background-color: #fdeee4;
+  color: var(--kike-plum);
+  padding: 0.5rem 0.8rem;
+}
+
+.field select option:checked,
+.field select option:hover {
+  background-color: rgba(194, 64, 92, 0.18);
+  color: var(--kike-crimson);
+}
+
+.field select option:disabled {
+  color: rgba(74, 20, 46, 0.45);
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 5.5rem;
+}
+
+.field ::placeholder {
+  color: rgba(74, 20, 46, 0.45);
+  opacity: 1;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--kike-rose);
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 0 0 3px rgba(194, 64, 92, 0.16);
+}
+
+.field [aria-invalid="true"] {
+  border-color: var(--kike-crimson);
+}
+
+.field-error {
+  grid-column: 2;
+  margin: 0;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--kike-crimson);
+}
+
+.contact-submit {
+  justify-self: start;
+  margin-top: 0.3rem;
+  padding-left: 2.2rem;
+  padding-right: 2.2rem;
+}
+
+/* Side card */
+.contact-booth {
+  width: min(100%, 210px);
+  height: auto;
+  margin-bottom: 0.25rem;
+}
+
+.contact-side-title {
+  margin: 0;
+  font-family: "Fraunces", serif;
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--kike-crimson);
+}
+
+.contact-side-link {
+  margin-top: 0.75rem;
+  font-family: "Fraunces", serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--kike-crimson);
+  text-decoration: underline;
+  text-decoration-color: var(--kike-rose);
+  text-underline-offset: 6px;
+  transition: color 0.2s ease;
+}
+
+.contact-side-link:hover,
+.contact-side-link:focus-visible {
+  color: var(--kike-rose);
+  outline: none;
+}
+
+/* Footer */
+.contact-footer {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(194, 64, 92, 0.3);
+  text-align: center;
+}
+
+.contact-footer p {
+  margin: 0;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+/* Tablet: stack the hero */
+@media (max-width: 900px) {
+  .contact-hero {
+    grid-template-columns: 1fr;
+    text-align: left;
+  }
+
+  .contact-duo {
+    width: min(90%, 420px);
+    justify-self: center;
+  }
+
+  .contact-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-side-card {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: left;
+    gap: 0.5rem 1.25rem;
+  }
+
+  .contact-booth {
+    width: min(45%, 200px);
+    margin-bottom: 0;
+  }
+
+  .contact-side-title {
+    flex: 1 1 200px;
+  }
+
+  .contact-side-link {
+    margin-top: 0;
+  }
+}
+
+/* Phone: label sa itaas ng input, buong lapad ang field */
+@media (max-width: 560px) {
+  .field {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+
+  .field label {
+    padding-top: 0;
+  }
+
+  .field-error {
+    grid-column: 1;
+  }
+
+  .contact-submit {
+    width: 100%;
+    justify-self: stretch;
+  }
+
+  .contact-side-card {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .contact-booth {
+    width: min(70%, 240px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-back,
+  .contact-side-link {
+    transition: none;
+  }
+}

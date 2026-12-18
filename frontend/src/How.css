@@ -1,0 +1,115 @@
+/* ===== Section: "How it works" (id="how") ===== */
+.how {
+  position: relative;
+  padding: 5rem clamp(1.25rem, 5vw, 6rem) 5.5rem;
+  text-align: center;
+  color: var(--kike-plum);
+  background: #f6e9dc url("/images/Memory_Trail_Background.webp") center / cover no-repeat;
+}
+
+.how-title {
+  margin: 0 auto 3.5rem;
+  font-family: "Fraunces", serif;
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--kike-crimson);
+  text-wrap: balance;
+}
+
+.how-title em {
+  display: block;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--kike-rose);
+}
+
+.how-steps {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 1100px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.5rem, 3vw, 3rem);
+}
+
+.how-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.how-step img {
+  width: min(230px, 80%);
+  height: auto;
+  margin-bottom: 0.5rem;
+  filter: drop-shadow(0 12px 18px rgba(74, 20, 46, 0.15));
+}
+
+.how-num {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--kike-rose);
+  color: #fff;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.how-step h3 {
+  margin: 0.25rem 0 0;
+  font-family: "Fraunces", serif;
+  font-size: clamp(1.2rem, 1.8vw, 1.5rem);
+  font-weight: 600;
+}
+
+.how-step p {
+  margin: 0;
+  max-width: 26ch;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  opacity: 0.85;
+  text-wrap: balance;
+}
+
+@media (max-width: 900px) {
+  .how-steps {
+    gap: 1.25rem;
+  }
+
+  .how-step img {
+    width: min(170px, 85%);
+  }
+}
+
+@media (max-width: 640px) {
+  .how {
+    padding: 3.5rem 1.25rem 4rem;
+  }
+
+  .how-title {
+    margin-bottom: 2.5rem;
+  }
+
+  .how-steps {
+    grid-template-columns: 1fr;
+    gap: 2.25rem;
+  }
+
+  .how-step img {
+    width: min(180px, 60%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how-step {
+    transition: none;
+  }
+}
