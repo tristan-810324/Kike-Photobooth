@@ -76,7 +76,7 @@ export default function HeroSection() {
         <p className="hero-lead">Your photobooth, made for family, friends, and the ones you love.</p>
 
         <div className="hero-actions">
-          <a className="btn btn-primary" href="#booth">
+          <a className="btn btn-primary" href="/booth">
             <svg
               className="btn-icon"
               viewBox="0 0 24 24"

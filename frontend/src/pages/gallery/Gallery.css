@@ -173,6 +173,27 @@
   gap: 0.5rem;
 }
 
+/* Phone: chips stay on one row and scroll sideways, like a native app's tab bar */
+@media (max-width: 640px) {
+  .gallery-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -1.25rem;
+    padding: 0.25rem 1.25rem 0.5rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .gallery-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gallery-chip {
+    flex-shrink: 0;
+    min-height: 40px;
+  }
+}
+
 .gallery-chip {
   min-height: 36px;
   padding: 0.35rem 0.9rem;

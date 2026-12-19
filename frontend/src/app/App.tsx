@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { Route, Routes, useLocation, useNavigate, type Location } from "react-router";
 import gsap from "gsap";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import HomePage from "../pages/home/HomePage";
@@ -7,6 +8,11 @@ import Nav from "../components/layout/Nav";
 import PrivacyPage from "../pages/privacy/PrivacyPage";
 import ContactPage from "../pages/contact/ContactPage";
 import GalleryPage from "../pages/gallery/GalleryPage";
+import LoginPage from "../pages/login/LoginPage";
+import BoothPage from "../pages/booth/BoothPage";
+import MyStripsPage from "../pages/my-strips/MyStripsPage";
+import SharePage from "../pages/share/SharePage";
+import RequireAuth from "../features/auth/RequireAuth";
 import "./Transition.css";
 
 gsap.registerPlugin(ScrollToPlugin);
@@ -33,17 +39,21 @@ function scrollToHash(hash: string): void {
 }
 
 export default function App() {
-  // Simple routing: /privacy, /contact, and /gallery each have their own page; everything else shows the home page
-  const [path, setPath] = useState<string>(currentPath);
-  const pathRef = useRef(path);
-  pathRef.current = path;
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+
+  // Ang page na nakikita. Nagbabago lang ito kapag natakpan na ng curtain ang screen,
+  // kaya hindi agad lumilipat ang page pagbago ng URL.
+  const [shown, setShown] = useState<Location>(location);
+  const shownPath = useRef(location.pathname);
+  const seenKey = useRef(location.key);
 
   const curtainRef = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
 
   // Cover the screen, swap the page, then reveal the new one.
   // The page swap runs in flushSync so the new page is rendered while the curtain covers the screen.
-  const swapPage = (change: () => void): void => {
+  const swapPage = useCallback((change: () => void): void => {
     const curtain = curtainRef.current;
     if (!curtain || busy.current) return;
     if (prefersReducedMotion()) {
@@ -66,21 +76,28 @@ export default function App() {
       })
       .to(curtain, { yPercent: -100, duration: 0.6, ease: "power3.inOut", delay: 0.1 })
       .set(curtain, { yPercent: 100 });
-  };
+  }, []);
 
-  // Go to another page on this site with the curtain transition
-  const navigate = (href: string): void => {
-    swapPage(() => {
-      window.history.pushState(null, "", href);
-      setPath(currentPath());
-    });
-  };
+  // Bawat pagbago ng URL (link, back, forward): kung ibang page, may curtain; kung hash lang, mag-scroll.
+  useEffect(() => {
+    if (location.key === seenKey.current) return;
+    seenKey.current = location.key;
+
+    if (location.pathname !== shownPath.current) {
+      swapPage(() => {
+        shownPath.current = location.pathname;
+        setShown(location);
+      });
+    } else {
+      scrollToHash(location.hash);
+    }
+  }, [location, swapPage]);
 
   useEffect(() => {
     // Start with the curtain parked below the screen
     if (curtainRef.current) gsap.set(curtainRef.current, { yPercent: 100 });
 
-    // Clicks on internal links: hash links scroll smoothly, page links use the curtain transition
+    // Clicks on internal links: hash links scroll smoothly, page links go through the router (and the curtain)
     const onClick = (e: MouseEvent): void => {
       if (e.defaultPrevented || e.button !== 0) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -108,48 +125,37 @@ export default function App() {
       }
 
       e.preventDefault();
-      navigate(url.pathname + url.search + url.hash);
-    };
-
-    // Back and forward buttons
-    const onPop = (): void => {
-      const next = currentPath();
-      if (next !== pathRef.current) {
-        swapPage(() => setPath(next));
-      } else if (window.location.hash) {
-        scrollToHash(window.location.hash);
-      } else {
-        scrollToHash("#top");
-      }
+      routerNavigate(url.pathname + url.search + url.hash);
     };
 
     document.addEventListener("click", onClick);
-    window.addEventListener("popstate", onPop);
     return () => {
       document.removeEventListener("click", onClick);
-      window.removeEventListener("popstate", onPop);
     };
-  }, []);
-
-  let page: ReactNode;
-  if (path === "/privacy") {
-    page = <PrivacyPage />;
-  } else if (path === "/contact") {
-    page = <ContactPage />;
-  } else if (path === "/gallery") {
-    page = <GalleryPage />;
-  } else {
-    page = (
-      <>
-        <Nav />
-        <HomePage />
-      </>
-    );
-  }
+  }, [routerNavigate]);
 
   return (
     <>
-      {page}
+      <Routes location={shown}>
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/gallery" element={<GalleryPage />} />
+        <Route path="/login" element={<LoginPage onDone={routerNavigate} />} />
+        <Route path="/booth" element={<BoothPage />} />
+        <Route path="/my-strips" element={<RequireAuth><MyStripsPage /></RequireAuth>} />
+        <Route path="/s/:token" element={<SharePage />} />
+        {/* Anumang ibang path ay home page */}
+        <Route
+          path="*"
+          element={
+            <>
+              <Nav />
+              <HomePage />
+            </>
+          }
+        />
+      </Routes>
+
       <div ref={curtainRef} className="page-curtain" aria-hidden="true">
         <span className="page-curtain-mark">kike.</span>
       </div>

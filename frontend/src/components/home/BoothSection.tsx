@@ -41,7 +41,7 @@ export default function BoothSection() {
           </li>
         </ul>
         <div className="hero-next-actions">
-          <a className="btn btn-primary" href="#booth">
+          <a className="btn btn-primary" href="/booth">
             <svg
               className="btn-icon"
               viewBox="0 0 24 24"

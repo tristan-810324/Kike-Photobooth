@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AccountMenu from "../../features/auth/AccountMenu";
 import "./Gallery.css";
 
 const YEAR = new Date().getFullYear();
@@ -30,6 +31,7 @@ export default function GalleryPage() {
           <span className="gallery-brand-sub">photobooth</span>
         </a>
         <a className="gallery-back" href="/">← Back to home</a>
+        <AccountMenu />
       </header>
 
       <main className="gallery-page-main">

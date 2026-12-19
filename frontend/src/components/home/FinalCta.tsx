@@ -21,7 +21,7 @@ export default function FinalCta() {
           <p className="final-cta-text">
             Step inside, strike a pose, and make something worth keeping.
           </p>
-          <a className="btn btn-primary" href="#booth">
+          <a className="btn btn-primary" href="/booth">
             <svg
               className="btn-icon"
               viewBox="0 0 24 24"

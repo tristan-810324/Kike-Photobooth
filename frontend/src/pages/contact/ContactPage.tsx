@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
+import AccountMenu from "../../features/auth/AccountMenu";
 import "./Contact.css";
 
 const YEAR = new Date().getFullYear();
@@ -57,6 +58,7 @@ export default function ContactPage() {
           <span className="contact-brand-sub">photobooth</span>
         </a>
         <a className="contact-back" href="/">← Back to home</a>
+        <AccountMenu />
       </header>
 
       <section className="contact-hero">

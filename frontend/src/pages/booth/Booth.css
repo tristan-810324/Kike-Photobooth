@@ -1,0 +1,299 @@
+/* ===== Booth page ===== */
+
+.booth {
+  min-height: 100vh;
+  color: var(--kike-plum);
+  font-family: "Nunito", sans-serif;
+}
+
+/* Header: same pattern as the other inner pages */
+.booth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  flex-wrap: wrap;
+}
+
+.booth-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.booth-brand-mark {
+  font-family: "Fraunces", serif;
+  font-size: 1.5rem;
+  font-style: italic;
+  font-weight: 600;
+  color: var(--kike-crimson);
+}
+
+.booth-brand-sub {
+  font-family: "Fraunces", serif;
+  font-style: italic;
+  color: var(--kike-rose);
+}
+
+.booth-back {
+  color: var(--kike-plum);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.booth-back:hover {
+  color: var(--kike-crimson);
+  text-decoration: underline;
+}
+
+.booth-main {
+  width: min(640px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 0.5rem 0 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* ===== Camera stage ===== */
+
+.booth-stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #2a1620;
+  box-shadow: 0 18px 40px rgba(74, 20, 46, 0.18);
+}
+
+.booth-stage[hidden] {
+  display: none;
+}
+
+.booth-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* mirror, para parang salamin */
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.booth-video.is-ready {
+  opacity: 1;
+}
+
+.booth-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.booth-camera-msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  text-align: center;
+  color: #fff;
+  font-weight: 600;
+}
+
+.booth-countdown {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.booth-count {
+  font-family: "Fraunces", serif;
+  font-size: clamp(5rem, 22vw, 9rem);
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 6px 30px rgba(30, 12, 24, 0.55);
+  line-height: 1;
+}
+
+.booth-pose {
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  background: rgba(253, 238, 228, 0.92);
+  color: var(--kike-crimson);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+/* ===== Setup ===== */
+
+.booth-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.booth-lead {
+  margin: 0;
+  color: var(--kike-plum);
+  opacity: 0.85;
+  line-height: 1.5;
+}
+
+.booth-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.booth-options legend {
+  width: 100%;
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--kike-crimson);
+}
+
+.booth-opt {
+  min-width: 52px;
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  border: 1px solid rgba(138, 16, 40, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: var(--kike-crimson);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.booth-opt.is-on {
+  background: var(--kike-crimson);
+  border-color: var(--kike-crimson);
+  color: #fff;
+}
+
+.booth-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.booth-toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--kike-crimson);
+}
+
+.booth-start {
+  align-self: stretch;
+  justify-content: center;
+  min-height: 52px;
+}
+
+.booth-start:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ===== Shared buttons and messages ===== */
+
+.booth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+.booth-secondary {
+  min-height: 44px;
+  padding: 0.5rem 1.2rem;
+  border: 1px solid rgba(138, 16, 40, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: var(--kike-crimson);
+  cursor: pointer;
+}
+
+.booth-secondary:hover {
+  background: rgba(138, 16, 40, 0.06);
+}
+
+.booth-notice {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-radius: 14px;
+  background: rgba(194, 64, 92, 0.1);
+  color: var(--kike-plum);
+  font-weight: 600;
+  text-align: center;
+}
+
+.booth-error {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-radius: 14px;
+  background: rgba(138, 16, 40, 0.1);
+  color: var(--kike-crimson);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ===== Titles ===== */
+
+.booth-title {
+  margin: 0;
+  font-family: "Fraunces", serif;
+  font-size: clamp(2rem, 6vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--kike-crimson);
+}
+
+.booth-title em {
+  display: block;
+  color: var(--kike-rose);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .booth-header {
+    padding: 1rem;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booth-video {
+    transition: none;
+  }
+}
+
+/* White flash when a photo is taken (animated from the code, so reduced motion can skip it) */
+.booth-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}

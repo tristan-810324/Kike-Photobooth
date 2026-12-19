@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "../../features/auth/authContext";
+import AccountMenu from "../../features/auth/AccountMenu";
 import "./Nav.css";
 
 export default function Nav() {
   const [open, setOpen] = useState(false);
+  const { status } = useAuth();
 
   // Close the menu with the Escape key
   useEffect(() => {
@@ -69,6 +72,10 @@ export default function Nav() {
       <nav id="nav-menu" className="nav-links" aria-label="Main menu">
         <a href="#top" onClick={close}>Home</a>
         <a href="#how" onClick={close}>How it works</a>
+        {status === "signed-out" && (
+          <a className="nav-signin" href="/login" onClick={close}>Sign in</a>
+        )}
+        <AccountMenu />
       </nav>
     </header>
   );

@@ -1,0 +1,512 @@
+/* ===== Pick, editor, and finish steps ===== */
+
+.booth-main.is-wide {
+  width: min(1040px, calc(100% - 2rem));
+}
+
+/* ----- Pick ----- */
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pick-help {
+  margin: 0;
+  opacity: 0.85;
+  line-height: 1.5;
+}
+
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.pick-photo {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background: none;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.pick-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #2a1620;
+}
+
+.pick-photo:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pick-item.is-picked .pick-photo {
+  border-color: var(--kike-crimson);
+}
+
+.pick-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--kike-crimson);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+/* Empty circle on photos that are not picked yet: shows that they can be tapped */
+.pick-check {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  border-radius: 50%;
+  background: rgba(42, 22, 32, 0.35);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  transition: background 0.2s ease;
+}
+
+.pick-photo:hover:not(:disabled) .pick-check {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.pick-photo:disabled .pick-check {
+  display: none;
+}
+
+.pick-retake {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0.2rem 0.3rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--kike-rose);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.pick-actions {
+  justify-content: space-between;
+}
+
+/* Looks off, but can still be pressed: pressing it explains what to do first */
+.pick-actions .btn[aria-disabled="true"] {
+  opacity: 0.55;
+}
+
+/* ----- Editor ----- */
+
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.editor-preview {
+  display: flex;
+  justify-content: center;
+}
+
+.editor-canvas-wrap {
+  position: relative;
+  /* Width follows the height limit, so the strip is never squashed */
+  width: min(360px, 100%, calc(65vh * var(--ratio, 0.4)));
+  border-radius: 6px;
+  box-shadow: 0 18px 40px rgba(74, 20, 46, 0.22);
+  background: #fff;
+}
+
+.editor-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+
+.editor-canvas.is-draw {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.editor-canvas.is-move {
+  touch-action: none;
+  cursor: grab;
+}
+
+.editor-selection {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px dashed var(--kike-crimson);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.editor-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.editor-tabs {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.editor-tab {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0.4rem 1.1rem;
+  border: 1px solid rgba(138, 16, 40, 0.25);
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: var(--kike-crimson);
+  cursor: pointer;
+}
+
+.editor-tab.is-on {
+  background: var(--kike-crimson);
+  border-color: var(--kike-crimson);
+  color: #fff;
+}
+
+.editor-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.editor-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.editor-group legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--kike-crimson);
+}
+
+.editor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.editor-frames {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 0.5rem;
+}
+
+.editor-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--kike-plum);
+  cursor: pointer;
+}
+
+.editor-frame.is-on {
+  border-color: var(--kike-crimson);
+}
+
+.editor-frame-swatch {
+  width: 100%;
+  aspect-ratio: 1 / 1.4;
+  border-radius: 8px;
+  border: 1px solid rgba(74, 20, 36, 0.2);
+}
+
+.editor-stickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 0.4rem;
+}
+
+.editor-sticker {
+  min-height: 52px;
+  border: 1px solid rgba(138, 16, 40, 0.2);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.6);
+  font-size: 1.7rem;
+  cursor: pointer;
+}
+
+.editor-sticker:hover {
+  background: rgba(194, 64, 92, 0.12);
+}
+
+.editor-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.editor-color {
+  width: 36px;
+  height: 36px;
+  border: 2px solid rgba(74, 20, 36, 0.25);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.editor-color.is-on {
+  outline: 3px solid var(--kike-crimson);
+  outline-offset: 2px;
+}
+
+.editor-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid rgba(138, 16, 40, 0.3);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.8);
+  font: inherit;
+  font-size: 1rem; /* 16px stops iOS from zooming in */
+  color: var(--kike-plum);
+}
+
+textarea.editor-input {
+  resize: vertical;
+}
+
+.editor-hint {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  opacity: 0.8;
+}
+
+.editor-selected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 1rem;
+  border-radius: 14px;
+  background: rgba(194, 64, 92, 0.1);
+}
+
+.editor-selected label {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex: 1;
+  font-weight: 700;
+}
+
+.editor-selected input[type="range"] {
+  flex: 1;
+  accent-color: var(--kike-crimson);
+}
+
+.editor-actions {
+  justify-content: space-between;
+}
+
+/* ----- Finish ----- */
+
+.finish {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.finish-preview {
+  display: flex;
+  justify-content: center;
+}
+
+.finish-canvas {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 18px 40px rgba(74, 20, 46, 0.22);
+}
+
+.finish-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.finish-actions {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.finish-actions .btn,
+.finish-actions .booth-secondary {
+  width: 100%;
+  justify-content: center;
+}
+
+.finish-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.finish-saved a {
+  color: var(--kike-crimson);
+  font-weight: 800;
+}
+
+.finish-share {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 1rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 8px 24px rgba(74, 20, 46, 0.1);
+}
+
+.finish-link-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.finish-share-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.finish-qr {
+  border-radius: 10px;
+}
+
+.finish-share-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.finish-nav {
+  justify-content: space-between;
+}
+
+@media (min-width: 900px) {
+  .editor {
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .editor-actions {
+    grid-column: 1 / -1;
+  }
+
+  .editor-preview {
+    position: sticky;
+    top: 1rem;
+  }
+
+  .finish {
+    grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (max-width: 640px) {
+  .editor-actions,
+  .pick-actions,
+  .finish-nav {
+    flex-direction: column-reverse;
+  }
+
+  .editor-actions > *,
+  .pick-actions > *,
+  .finish-nav > * {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pick-photo {
+    transition: none;
+  }
+}
+
+/* The finished strip slides out like it came from the booth slot */
+@keyframes strip-slide-out {
+  from {
+    opacity: 0;
+    transform: translateY(-40px);
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.finish-canvas {
+  animation: strip-slide-out 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finish-canvas {
+    animation: none;
+  }
+}

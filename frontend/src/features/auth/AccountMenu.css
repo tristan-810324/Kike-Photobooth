@@ -1,0 +1,83 @@
+/* Nasa loob ng header ng bawat page, katabi ng brand at nav links */
+.account-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 320px;
+  padding: 4px 6px 4px 5px;
+  background: #fff;
+  border: 1px solid rgba(138, 16, 40, 0.18);
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(74, 20, 36, 0.12);
+  font-family: "Nunito", system-ui, sans-serif;
+  color: #4a1424;
+}
+
+.account-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.account-name {
+  font-size: 14px;
+  font-weight: 600;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-signout {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #8a1028;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-signout:hover:not(:disabled) {
+  background: #740c22;
+}
+
+.account-signout:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.account-signout:focus-visible {
+  outline: 2px solid #c2405c;
+  outline-offset: 2px;
+}
+
+/* Ang "Naka-sign in" na linya ay para lang sa mobile menu (tingnan ang Nav.css) */
+.account-status {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .account-info {
+    display: none;
+  }
+}
+
+.account-link {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 7px 4px;
+  color: #8a1028;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-link:hover {
+  text-decoration: underline;
+}

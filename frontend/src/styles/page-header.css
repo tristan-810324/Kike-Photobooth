@@ -1,0 +1,26 @@
+/* Phone header for the inner pages (gallery, privacy, contact, login).
+   Row 1: brand on the left, account on the right. Row 2: "Back to home" on its own line,
+   so it never wraps in the middle of the text. */
+@media (max-width: 640px) {
+  .gallery-page-header,
+  .privacy-header,
+  .contact-header,
+  .login-header {
+    flex-wrap: wrap;
+    row-gap: 0.6rem;
+  }
+
+  .gallery-back,
+  .privacy-back,
+  .contact-back,
+  .login-back {
+    order: 2;
+    width: 100%;
+    white-space: nowrap;
+  }
+
+  .account-menu {
+    order: 1;
+    margin-left: auto;
+  }
+}

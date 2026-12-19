@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AccountMenu from "../../features/auth/AccountMenu";
 import "./Privacy.css";
 
 const YEAR = new Date().getFullYear();
@@ -28,8 +29,9 @@ const sections = [
       </>
     ),
     body: [
-      "Your photos are kept on your device, in your browser, so they're ready for you to preview, download, or share.",
-      "We don't upload your photos to our servers.",
+      "Photos you take stay in your browser while you pick, edit, and decorate them. Nothing is uploaded until you sign in and choose Save.",
+      "When you save, only your finished strip is stored in your account, along with its caption and any note you add. The photos you did not pick are never saved.",
+      "We use your Google account only to sign you in. We keep your name, email, and profile picture for your account.",
     ],
   },
   {
@@ -45,7 +47,8 @@ const sections = [
       </>
     ),
     body: [
-      "You're in control of what to share. You can download your photos, copy a share link, or share directly to your preferred apps.",
+      "Your strips are private by default. Only you can see them when you are signed in.",
+      "If you create a share link, anyone who has the link can see that strip, and only that strip. The link does not show your name or your other strips, and you can turn it off any time.",
       "We don't share your photos with anyone else.",
     ],
   },
@@ -61,7 +64,7 @@ const sections = [
     ),
     body: [
       "You can allow or block camera access anytime in your browser's site settings.",
-      "Photos you no longer want can be removed from your browser at any time.",
+      "When you delete a strip, it moves to the Trash for 30 days, then it is permanently removed. You can restore it or delete it forever before then.",
     ],
   },
   {
@@ -107,6 +110,7 @@ export default function PrivacyPage() {
           <span className="privacy-brand-sub">photobooth</span>
         </a>
         <a className="privacy-back" href="/">← Back to home</a>
+        <AccountMenu />
       </header>
 
       <section className="privacy-hero">
