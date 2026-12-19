@@ -1,4 +1,4 @@
-/* ===== Hero: buong eksena ===== */
+/* ===== Hero: full scene ===== */
 .hero {
   position: relative;
   height: 100vh;
@@ -7,7 +7,7 @@
   background: #cfe6f2;
 }
 
-/* Hiwalay na wrapper para sa scroll zoom, para hindi mag-away sa intro animation */
+/* Separate wrapper for the scroll zoom so it doesn't conflict with the intro animation */
 .hero-stage {
   position: absolute;
   inset: 0;
@@ -22,7 +22,7 @@
   object-position: 60% 50%;
 }
 
-/* ===== Mga talulot ng sakura ===== */
+/* ===== Cherry blossom petals ===== */
 .petals {
   position: absolute;
   inset: 0;
@@ -52,7 +52,7 @@
 }
 
 /* ===== Headline ===== */
-/* Banayad na scrim sa kaliwa para mabasa ang text, pero hindi natatakpan ang eksena */
+/* Soft scrim on the left so the text is readable, without covering the scene */
 .hero::before {
   content: "";
   position: absolute;
@@ -74,13 +74,13 @@
     );
 }
 
-/* Nasa gitna ng screen ang buong text block */
+/* The whole text block sits in the center of the screen */
 .hero-copy {
   position: absolute;
   z-index: 2;
   inset: 0;
   width: auto;
-  translate: none; /* tinatanggal ang lumang -50% na nagtutulak pataas (styles.css) */
+  translate: none; /* removes the old -50% that pushed it up (styles.css) */
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -116,7 +116,7 @@
   text-shadow: 0 1px 12px rgba(30, 24, 40, 0.5);
 }
 
-/* Brand sa itaas: "kike." + "photobooth" */
+/* Top brand: "kike." + "photobooth" */
 .hero-brand {
   display: flex;
   align-items: baseline;
@@ -142,7 +142,7 @@
   flex-shrink: 0;
 }
 
-/* Text link para sa pangalawang aksyon */
+/* Text link for the secondary action */
 .link-ghost {
   display: inline-flex;
   align-items: center;
@@ -193,7 +193,7 @@
   border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
-/* Panel sa likod ng text: nagpapalinaw ng contrast sa maliwanag na langit */
+/* Panel behind the text: improves contrast against the bright sky */
 .hero-panel {
   display: flex;
   flex-direction: column;
@@ -205,7 +205,7 @@
   border: 0;
 }
 
-/* ===== Buttons (iisang sistema para sa buong page) ===== */
+/* ===== Buttons (one system for the whole page) ===== */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -245,7 +245,7 @@
   outline-offset: 3px;
 }
 
-/* Arrow sa dulo ng button; gumagalaw kapag hover */
+/* Arrow at the end of the button; moves on hover */
 .btn-arrow {
   display: inline-block;
   transition: transform 0.2s ease;
@@ -291,7 +291,7 @@
   color: #ffb8c9;
 }
 
-/* ===== Hint sa ibaba ===== */
+/* ===== Hint at the bottom ===== */
 .hero-hint {
   position: absolute;
   bottom: 4vh;
@@ -312,7 +312,7 @@
   text-transform: uppercase;
 }
 
-/* ===== Section sa ibaba (lumalabas habang nag-i-scroll) ===== */
+/* ===== Section below (fades in while scrolling) ===== */
 .hero-next {
   min-height: 70vh;
   padding: 6rem clamp(2rem, 7vw, 8rem);
@@ -350,7 +350,7 @@
 }
 
 
-/* ===== Section sa ibaba: larawan at text ===== */
+/* ===== Section below: image and text ===== */
 .hero-next-art {
   justify-self: center;
   width: min(480px, 40vw);
@@ -399,7 +399,7 @@
   max-width: none;
 }
 
-/* Tablet at phone: larawan sa itaas, text sa ibaba */
+/* Tablet and phone: image on top, text below */
 @media (max-width: 900px) {
   .hero-next {
     grid-template-columns: 1fr;
@@ -562,11 +562,11 @@
 
 /* =====================================================
    RESPONSIVE
-   Malinis na espasyo sa kaliwang-itaas ng bawat larawan:
-   text sa taas, karakter sa ibaba.
+   Clean space in the top-left of each image:
+   text on top, character at the bottom.
    ===================================================== */
 
-/* Tablet na nakahiga (landscape) */
+/* Tablet in landscape */
 @media (min-width: 641px) and (max-width: 1024px) and (orientation: landscape) {
   .hero-copy {
     padding: clamp(6.5rem, 18vh, 9rem) 5vw 0;
@@ -591,7 +591,7 @@
   }
 }
 
-/* Tablet na nakatayo (portrait) at phone (portrait) */
+/* Tablet in portrait and phone in portrait */
 @media (max-width: 1024px) and (orientation: portrait) {
   .hero-copy {
     padding: clamp(6.5rem, 15dvh, 8.5rem) 6vw 0;
@@ -612,7 +612,7 @@
     font-size: 1.05rem;
   }
 
-  /* Gradient mula sa itaas para mabasa ang text */
+  /* Gradient from the top so the text is readable */
   .hero::before {
     background: linear-gradient(
       180deg,
@@ -642,7 +642,7 @@
     font-size: 1rem;
   }
 
-  /* Malaking tap target sa phone */
+  /* Large tap target on phones */
   .hero-actions {
     width: 100%;
     gap: 0.9rem 1.25rem;
@@ -654,7 +654,7 @@
   }
 }
 
-/* Maikling screen (landscape phone) */
+/* Short screen (landscape phone) */
 @media (max-height: 500px) and (orientation: landscape) {
   .hero-copy {
     padding-top: 5.5rem;
@@ -673,7 +673,7 @@
   }
 }
 
-/* ===== Para sa mga naka-"reduce motion" ===== */
+/* ===== For users with "reduce motion" enabled ===== */
 @media (prefers-reduced-motion: reduce) {
   .petal {
     display: none;

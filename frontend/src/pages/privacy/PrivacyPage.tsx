@@ -28,7 +28,7 @@ const sections = [
       </>
     ),
     body: [
-      "Your photos are kept on your device in your browser, so they're ready for you to preview, download or share.",
+      "Your photos are kept on your device, in your browser, so they're ready for you to preview, download, or share.",
       "We don't upload your photos to our servers.",
     ],
   },
@@ -82,13 +82,13 @@ const sections = [
 ];
 
 export default function PrivacyPage() {
-  // Aling section ang naka-highlight: pinindot sa TOC, o ang nakikita habang nag-i-scroll
-  const [active, setActive] = useState(null);
+  // Which section is highlighted: the one clicked in the TOC, or the one in view while scrolling
+  const [active, setActive] = useState<string | null>(null);
 
   useEffect(() => {
     const onScroll = () => {
       const probe = window.innerHeight * 0.35;
-      let current = null;
+      let current: string | null = null;
       for (const s of sections) {
         const el = document.getElementById(s.id);
         if (el && el.getBoundingClientRect().top <= probe) current = s.id;
@@ -122,14 +122,14 @@ export default function PrivacyPage() {
             <em>Your privacy.</em>
           </h1>
           <p className="privacy-lead">
-            Understand your camera, photos and sharing choices.
+            Understand how we handle your camera, photos, and sharing choices.
           </p>
         </div>
 
         <img
           className="privacy-shield"
           src="/images/Privacy_Keki_Shield_Animated.webp"
-          alt="Kike na may hawak na kalasag ng privacy"
+          alt="Kike holding a privacy shield"
           width="640"
           height="640"
           loading="eager"

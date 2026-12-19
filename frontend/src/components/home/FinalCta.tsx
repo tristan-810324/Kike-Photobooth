@@ -7,7 +7,7 @@ export default function FinalCta() {
         <img
           className="final-cta-booth"
           src="/images/Final_CTA_Keki_Photobooth_Animated.webp"
-          alt="Kike photobooth na may dalawang Keki sa loob at labas"
+          alt="Kike's photobooth with two Keki, one inside and one outside"
           width="576"
           height="620"
           loading="lazy"

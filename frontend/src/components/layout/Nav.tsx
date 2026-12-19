@@ -4,10 +4,10 @@ import "./Nav.css";
 export default function Nav() {
   const [open, setOpen] = useState(false);
 
-  // Isara ang menu gamit ang Escape key
+  // Close the menu with the Escape key
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
@@ -16,8 +16,8 @@ export default function Nav() {
 
   const close = () => setOpen(false);
 
-  // Kulay ng nav ay sumusunod sa section sa ilalim nito:
-  // puti sa madilim na hero, crimson/plum sa maliwanag na section.
+  // The nav color follows the section below it:
+  // white over the dark hero, crimson/plum over light sections.
   const [light, setLight] = useState(false);
 
   useEffect(() => {

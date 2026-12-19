@@ -6,7 +6,7 @@ import { useGSAP } from "@gsap/react";
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 export default function NextPage() {
-  const ref = useRef(null);
+  const ref = useRef<HTMLElement>(null);
 
   useGSAP(
     () => {
@@ -32,7 +32,7 @@ export default function NextPage() {
         <img
           className="np-character np-reveal"
           src="/images/keki-selfie-animated.webp"
-          alt="Si Kike na nagse-selfie sa slide"
+          alt="Kike taking a selfie on the slide"
           width="840"
           height="473"
           loading="lazy"

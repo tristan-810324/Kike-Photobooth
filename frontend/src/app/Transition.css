@@ -1,0 +1,18 @@
+/* ===== Page transition: a cream curtain that covers the screen between pages ===== */
+.page-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: var(--kike-cream);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.page-curtain-mark {
+  font-family: "Fraunces", Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  color: var(--kike-crimson);
+}

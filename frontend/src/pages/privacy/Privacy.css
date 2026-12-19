@@ -1,6 +1,6 @@
 /* ===== Privacy page (/privacy) =====
-   Desktop: kasya sa isang screen, walang kailangang i-scroll.
-   Mobile: bumabalik sa normal na scroll. */
+   Desktop: fits on one screen, no scrolling needed.
+   Mobile: reverts to normal scrolling. */
 
 .privacy {
   min-height: 100vh;
@@ -125,7 +125,7 @@
   height: auto;
 }
 
-/* Body: sidebar + sections (kumukuha ng natitirang espasyo) */
+/* Body: sidebar + sections (take up the remaining space) */
 .privacy-body {
   display: grid;
   grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
@@ -188,7 +188,7 @@
   outline: none;
 }
 
-/* Naka-highlight na item sa TOC */
+/* Highlighted item in the TOC */
 .privacy-toc a.is-active {
   color: #fff;
   background: var(--kike-crimson);
@@ -202,7 +202,7 @@
   opacity: 0.8;
 }
 
-/* Sections: dalawang column sa desktop para hindi humaba */
+/* Sections: two columns on desktop so the page doesn't get too long */
 .privacy-content {
   display: flex;
   flex-direction: column;
@@ -221,7 +221,7 @@
   transition: background-color 0.3s ease, box-shadow 0.3s ease;
 }
 
-/* Hairline sa pagitan ng mga section */
+/* Hairline between sections */
 .privacy-section + .privacy-section::before {
   content: "";
   position: absolute;
@@ -236,7 +236,7 @@
   opacity: 0;
 }
 
-/* Naka-highlight na section: malambot na rose tint at accent bar sa kaliwa */
+/* Highlighted section: soft rose tint and an accent bar on the left */
 .privacy-section.is-active {
   background: rgba(194, 64, 92, 0.1);
   box-shadow: inset 4px 0 0 var(--kike-rose);
@@ -292,7 +292,7 @@
   outline: none;
 }
 
-/* Footer: isang linya lang */
+/* Footer: one line only */
 .privacy-footer {
   width: 100%;
   max-width: 1200px;
@@ -310,7 +310,7 @@
   opacity: 0.85;
 }
 
-/* Tablet at mobile: normal na scroll, isang column */
+/* Tablet and mobile: normal scrolling, one column */
 @media (max-width: 900px) {
   .privacy {
     height: auto;

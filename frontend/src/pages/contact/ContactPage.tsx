@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import "./Contact.css";
 
 const YEAR = new Date().getFullYear();
 
-// Mga topic at ang maikling key na ginagamit sa link, halimbawa /contact?topic=privacy
+// Topics and their short keys used in links, for example /contact?topic=privacy
 const TOPICS = [
   { key: "technical", label: "Technical issue" },
   { key: "privacy", label: "Privacy question" },
@@ -11,13 +11,13 @@ const TOPICS = [
   { key: "other", label: "Something else" },
 ];
 
-const MESSAGE_PLACEHOLDER = {
-  technical: "Anong device at browser ang gamit mo? Ano ang nangyari, at ano ang lumabas na error?",
+const MESSAGE_PLACEHOLDER: Record<string, string> = {
+  technical: "What device and browser are you using? What happened, and what error did you see?",
 };
-const DEFAULT_PLACEHOLDER = "Isulat dito ang mensahe mo...";
+const DEFAULT_PLACEHOLDER = "Write your message here...";
 
-// Kapag galing sa link na may ?topic=..., ito na ang nakapili
-function topicFromUrl() {
+// If the link includes ?topic=..., that topic is already selected
+function topicFromUrl(): string {
   const key = new URLSearchParams(window.location.search).get("topic");
   const found = TOPICS.find((t) => t.key === key);
   return found ? found.label : "";
@@ -28,25 +28,25 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function ContactPage() {
   const [values, setValues] = useState(() => ({ name: "", email: "", topic: topicFromUrl(), message: "" }));
   const selectedKey = TOPICS.find((t) => t.label === values.topic)?.key;
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
 
-  const update = (e) => {
+  const update = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setValues((v) => ({ ...v, [name]: value }));
     if (errors[name]) setErrors((err) => ({ ...err, [name]: undefined }));
   };
 
-  const onSubmit = (e) => {
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const next = {};
-    if (!values.name.trim()) next.name = "Pakilagay ang pangalan mo.";
-    if (!EMAIL_PATTERN.test(values.email.trim())) next.email = "Pakilagay ang tamang email address.";
-    if (!values.topic) next.topic = "Pumili ng topic.";
-    if (values.message.trim().length < 10) next.message = "Sulat ng kahit kaunting detalye (10 letters pataas).";
+    const next: Record<string, string | undefined> = {};
+    if (!values.name.trim()) next.name = "Please enter your name.";
+    if (!EMAIL_PATTERN.test(values.email.trim())) next.email = "Please enter a valid email address.";
+    if (!values.topic) next.topic = "Please choose a topic.";
+    if (values.message.trim().length < 10) next.message = "Please write a few more details (at least 10 characters).";
     setErrors(next);
     if (Object.keys(next).length) return;
 
-    // TODO: ikonekta sa backend o email service. Hanggang doon, hindi pa ito naipapadala.
+    // TODO: connect this to a backend or email service. Until then, the message is not sent.
   };
 
   return (
@@ -70,7 +70,7 @@ export default function ContactPage() {
         <img
           className="contact-duo"
           src="/images/Contact_Keki_Duo_Animated.webp"
-          alt="Dalawang Keki na may hawak na sulat at kumakaway"
+          alt="Two Keki holding a letter and waving"
           width="920"
           height="520"
           loading="eager"
@@ -107,7 +107,7 @@ export default function ContactPage() {
 
             <div className="field">
               <label htmlFor="cf-message">Your message</label>
-              <textarea id="cf-message" name="message" rows={4} placeholder={MESSAGE_PLACEHOLDER[selectedKey] || DEFAULT_PLACEHOLDER} value={values.message} onChange={update} aria-invalid={!!errors.message} aria-describedby={errors.message ? "cf-message-err" : undefined} />
+              <textarea id="cf-message" name="message" rows={4} placeholder={MESSAGE_PLACEHOLDER[selectedKey ?? ""] || DEFAULT_PLACEHOLDER} value={values.message} onChange={update} aria-invalid={!!errors.message} aria-describedby={errors.message ? "cf-message-err" : undefined} />
               {errors.message && <p id="cf-message-err" className="field-error">{errors.message}</p>}
             </div>
 
@@ -119,7 +119,7 @@ export default function ContactPage() {
           <img
             className="contact-booth"
             src="/images/Final_CTA_Keki_Photobooth_Animated.webp"
-            alt="Ang photobooth ng Kike"
+            alt="Kike's photobooth"
             width="576"
             height="624"
             loading="lazy"

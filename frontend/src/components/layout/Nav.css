@@ -1,5 +1,5 @@
-/* ===== Navigation bar: naka-float sa itaas ng hero ===== */
-/* Desktop: hindi nagbago ang itsura */
+/* ===== Navigation bar: floats above the hero ===== */
+/* Desktop: appearance unchanged */
 .nav {
   position: fixed;
   top: 1rem;
@@ -39,7 +39,7 @@
   text-decoration: none;
 }
 
-/* Logo: kulay ng button, nasa cream na pill para malinaw sa anumang background */
+/* Logo: button color, on a cream pill so it stands out on any background */
 .nav-brand .brand-mark {
   display: inline-block;
   padding: 0.05em 0.45em 0.1em;
@@ -93,8 +93,8 @@
   border-radius: 4px;
 }
 
-/* ===== Light tone: kapag nasa ibabaw ng maliwanag na section ===== */
-/* Walang bagong container: text at logo lang ang nagpapalit ng kulay */
+/* ===== Light tone: when over a light section ===== */
+/* No new container: only the text and logo change color */
 .nav,
 .nav-brand .brand-sub,
 .nav-links a {
@@ -131,12 +131,12 @@
   background: var(--kike-plum);
 }
 
-/* Hamburger button: nakatago sa desktop */
+/* Hamburger button: hidden on desktop */
 .nav-toggle {
   display: none;
 }
 
-/* ===== Tablet at phone ===== */
+/* ===== Tablet and phone ===== */
 @media (max-width: 768px) {
   .nav {
     top: 0.75rem;
@@ -152,7 +152,7 @@
     font-size: 0.85rem;
   }
 
-  /* Hamburger: dalawang linya na nagiging X */
+  /* Hamburger: two lines that turn into an X */
   .nav-toggle {
     display: inline-flex;
     flex-direction: column;
@@ -186,7 +186,7 @@
     transform: translateY(-3.75px) rotate(-45deg);
   }
 
-  /* Panel ng menu: lumalabas pababa, may malambot na salamin */
+  /* Menu panel: slides down, with a soft frosted-glass look */
   .nav-links {
     position: absolute;
     top: calc(100% + 0.6rem);
@@ -231,7 +231,7 @@
     background: rgba(255, 255, 255, 0.06);
   }
 
-  /* Panel ng menu ay madilim pa rin, kaya puti ang links kahit light ang section */
+  /* The menu panel stays dark, so the links are white even over a light section */
   .nav.is-light .nav-links a,
   .nav.is-light .nav-links a:hover,
   .nav.is-light .nav-links a:focus-visible {
@@ -240,7 +240,7 @@
   }
 }
 
-/* ===== Phone (maliit) ===== */
+/* ===== Phone (small) ===== */
 @media (max-width: 480px) {
   .nav-brand .brand-mark {
     font-size: 1.3rem;

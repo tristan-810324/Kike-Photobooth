@@ -1,0 +1,23 @@
+/* Global styles only. Each section has its own CSS file. */
+
+* {
+  box-sizing: border-box;
+}
+
+/* One palette for the whole site (taken from the Final CTA design) */
+:root {
+  --kike-crimson: #8a1028;      /* headings, primary button, logo */
+  --kike-crimson-hi: #a3162f;   /* top of the button gradient */
+  --kike-crimson-dk: #740c22;   /* button hover */
+  --kike-rose: #c2405c;         /* italic accent, eyebrow, small accents */
+  --kike-plum: #4a1424;         /* body text */
+  --kike-cream: #fdeee4;        /* default background */
+}
+
+body {
+  margin: 0;
+  font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--kike-cream);
+  color: var(--kike-plum);
+  -webkit-font-smoothing: antialiased;
+}

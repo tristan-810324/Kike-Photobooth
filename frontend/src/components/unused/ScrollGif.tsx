@@ -5,30 +5,30 @@ import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-// Frame 1 = nakaharap sa daan, frame 184 = nakapasok na at sarado na ang pinto.
-// Frame 184 → 360 = bumubukas ang pinto, kumakaway, at naglalakad palayo.
-const ENTRY_LAST = 183; // index ng frame 184 (0-based)
-const EXIT_LAST = 359;  // index ng frame 360 (0-based)
+// Frame 1 = facing the path; frame 184 = inside, with the door closed.
+// Frames 184 → 360 = the door opens, Kike waves, and walks away.
+const ENTRY_LAST = 183; // index of frame 184 (0-based)
+const EXIT_LAST = 359;  // index of frame 360 (0-based)
 const FRAME_COUNT = EXIT_LAST + 1;
-const ENTRY_COUNT = ENTRY_LAST + 1; // frames na kailangan bago magsimula
-// Mas magaang frames para sa phone at tablet (mas maliit sa 1024px)
-const framePath = (base, i) => `${base}/frame_${String(i + 1).padStart(3, "0")}.webp`;
+const ENTRY_COUNT = ENTRY_LAST + 1; // frames needed before playback starts
+// Lighter frames for phones and tablets (screens under 1024px)
+const framePath = (base: string, i: number): string => `${base}/frame_${String(i + 1).padStart(3, "0")}.webp`;
 
 export default function ScrollGif() {
-  const sectionRef = useRef(null);
-  const canvasRef = useRef(null);
-  const hintRef = useRef(null);
-  const copyRef = useRef(null);
-  const overlayRef = useRef(null);
-  const imagesRef = useRef([]);
-  const drawRef = useRef(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hintRef = useRef<HTMLDivElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const imagesRef = useRef<HTMLImageElement[]>([]);
+  const drawRef = useRef<(() => void) | null>(null);
   const [loaded, setLoaded] = useState(0);
   const ready = loaded === ENTRY_COUNT;
 
-  // I-preload: papasok na frames muna, tapos ang lalabas na frames sa background
+  // Preload: entry frames first, then the exit frames in the background
   useEffect(() => {
     let cancelled = false;
-    const images = new Array(FRAME_COUNT);
+    const images = new Array<HTMLImageElement>(FRAME_COUNT);
     const base = window.innerWidth < 1024 ? "/frames-sm" : "/frames";
     let entryDone = 0;
 
@@ -58,20 +58,22 @@ export default function ScrollGif() {
       if (!ready) return;
 
       const canvas = canvasRef.current;
+      if (!canvas) return;
       const ctx = canvas.getContext("2d");
+      if (!ctx) return;
       const images = imagesRef.current;
 
       // "entry" = scroll-driven (papasok), "exit" = time-based (lalabas)
       const mode = { current: "entry" };
       const state = { frame: 0 };
       const exitState = { frame: ENTRY_LAST };
-      let exitTween = null;
+      let exitTween: gsap.core.Tween | null = null;
 
-      const drawIndex = (index) => {
+      const drawIndex = (index: number) => {
         const img = images[Math.round(index)];
         if (!img || !img.naturalWidth) return;
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 2); // limit para sa phones
+        const dpr = Math.min(window.devicePixelRatio || 1, 2); // cap for phones
         const w = window.innerWidth;
         const h = window.innerHeight;
 
@@ -82,12 +84,12 @@ export default function ScrollGif() {
           canvas.style.height = `${h}px`;
         }
 
-        // cover: pupunuin ang buong screen, naka-center
+        // cover: fill the whole screen, centered
         const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
         const dw = img.naturalWidth * scale;
         const dh = img.naturalHeight * scale;
 
-        // Sa portrait (phone), ililipat ang view para makita pa rin ang pinto sa kanan
+        // In portrait (phone), shift the view so the door on the right stays visible
         let dx = (w - dw) / 2;
         if (h > w) {
           dx = Math.min(0, Math.max(w - dw, w / 2 - 0.7 * dw));
@@ -106,7 +108,7 @@ export default function ScrollGif() {
         if (mode.current === "entry") drawIndex(state.frame);
       };
 
-      // Lumabas si Kike at maglakad palayo (kapag bumalik ka pataas mula sa next page)
+      // Kike walks away (when you scroll back up from the next page)
       const playExit = () => {
         mode.current = "exit";
         exitState.frame = ENTRY_LAST;
@@ -120,14 +122,14 @@ export default function ScrollGif() {
         gsap.to(overlayRef.current, { opacity: 0, duration: 1.5, ease: "sine.out" });
       };
 
-      // Balik sa papasok na scroll kapag bumaba ka ulit galing sa itaas
+      // Go back to the entry scroll when you scroll down again from the top
       const resetEntry = () => {
         exitTween?.kill();
         mode.current = "entry";
         drawIndex(state.frame);
       };
 
-      // Isang timeline na sabay-sabay sa scroll papasok
+      // One timeline that plays in sync with the entry scroll
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -147,13 +149,13 @@ export default function ScrollGif() {
       }, 0)
         .to(copyRef.current, { opacity: 0, y: -30, duration: 0.2, ease: "power1.out" }, 0)
         .to(hintRef.current, { opacity: 0, duration: 0.1 }, 0)
-        // Malapit nang pumasok si Kike: dumidilim ang screen bago bumaba sa next page
+        // Kike is about to enter: the screen darkens before moving to the next page
         .to(overlayRef.current, { opacity: 1, duration: 0.2, ease: "power2.in" }, 0.8);
     },
     { scope: sectionRef, dependencies: [ready] }
   );
 
-  // I-redraw kapag nag-resize ang window
+  // Redraw when the window is resized
   useEffect(() => {
     const onResize = () => drawRef.current?.();
     window.addEventListener("resize", onResize);
@@ -170,14 +172,14 @@ export default function ScrollGif() {
           <span className="eyebrow">Online Photobooth</span>
           <h1 className="hero-title">Capture the happy moments</h1>
           <p className="hero-sub">
-            Kasama si Kike sa bawat tawa. Mag-capture ng masasayang alaala kasama ang barkada,
-            pamilya, o ang taong mahal mo.
+            Kike is there for every laugh. Capture happy memories with your friends,
+            family, or the people you love.
           </p>
           <a className="hero-cta" href="#booth">Start</a>
         </div>
         {!ready && (
           <p className="loading">
-            Naglo-load ang frames... {Math.round((loaded / ENTRY_COUNT) * 100)}%
+            Loading frames... {Math.round((loaded / ENTRY_COUNT) * 100)}%
           </p>
         )}
         <div ref={hintRef} className="scroll-hint" aria-hidden="true">

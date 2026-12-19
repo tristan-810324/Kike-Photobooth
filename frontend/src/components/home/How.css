@@ -100,11 +100,44 @@
 
   .how-steps {
     grid-template-columns: 1fr;
-    gap: 2.25rem;
+    gap: 2rem;
+  }
+
+  /* Each step is a row: Keki image on the left, text on the right */
+  .how-step {
+    display: grid;
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    grid-template-areas:
+      "img num"
+      "img h3"
+      "img p";
+    column-gap: 1.25rem;
+    align-items: center;
+    text-align: left;
   }
 
   .how-step img {
-    width: min(180px, 60%);
+    grid-area: img;
+    width: 100%;
+    max-width: 160px;
+    justify-self: center;
+    margin-bottom: 0;
+  }
+
+  .how-num {
+    grid-area: num;
+    justify-self: start;
+  }
+
+  .how-step h3 {
+    grid-area: h3;
+    margin: 0.4rem 0 0;
+  }
+
+  .how-step p {
+    grid-area: p;
+    margin-top: 0.35rem;
+    max-width: none;
   }
 }
 

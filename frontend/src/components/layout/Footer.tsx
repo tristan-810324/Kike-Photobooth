@@ -22,7 +22,7 @@ export default function Footer() {
             <ul>
               <li><a href="#top">Home</a></li>
               <li><a href="#how">How it works</a></li>
-              <li><a href="#gallery">Gallery</a></li>
+              <li><a href="/gallery">Gallery</a></li>
             </ul>
           </div>
           <div className="footer-col">
@@ -40,7 +40,7 @@ export default function Footer() {
       <img
         className="footer-family"
         src="/images/Footer_Keki_Family_Real_Gestures.webp"
-        alt="Pamilya ng mga Keki na masayang nagkakasama"
+        alt="A family of Keki happily spending time together"
         width="1500"
         height="400"
         loading="lazy"

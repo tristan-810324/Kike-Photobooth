@@ -175,7 +175,7 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* Dropdown list: kulay ng palette, hindi ang default na grey */
+/* Dropdown list: uses the site palette, not the default grey */
 .field select {
   color-scheme: light;
   cursor: pointer;
@@ -330,7 +330,7 @@
   }
 }
 
-/* Phone: label sa itaas ng input, buong lapad ang field */
+/* Phone: label above the input, field takes the full width */
 @media (max-width: 560px) {
   .field {
     grid-template-columns: 1fr;

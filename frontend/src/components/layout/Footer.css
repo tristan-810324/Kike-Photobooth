@@ -1,4 +1,4 @@
-/* ===== Footer (iisang palette at type system ng buong site) ===== */
+/* ===== Footer (uses the same palette and type system as the whole site) ===== */
 .site-footer {
   position: relative;
   padding: clamp(2.5rem, 5vw, 4rem) clamp(1.25rem, 5vw, 6rem) clamp(1.5rem, 3vw, 2.25rem);

@@ -1,5 +1,5 @@
 /* ===== Section: Final CTA (id="final-cta") ===== */
-/* Button: gamit ang .btn .btn-primary mula sa Hero.css */
+/* Button: uses .btn .btn-primary from Hero.css */
 .final-cta {
   position: relative;
   display: flex;
