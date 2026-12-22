@@ -23,7 +23,8 @@ function port(): number {
 // Needed so rate limits see the visitor's real IP address instead of the proxy's.
 function trustProxy(): number | false {
   const raw = process.env.TRUST_PROXY
-  if (!raw) return false
+  // Sa Vercel, laging may isang proxy sa harap ng app. Awtomatiko na ito, kaya hindi na kailangan i-set.
+  if (!raw) return process.env.VERCEL ? 1 : false
   const hops = Number(raw)
   if (!Number.isInteger(hops) || hops < 0) {
     throw new Error(`TRUST_PROXY must be a whole number, like 1 behind one proxy. Got "${raw}".`)
@@ -64,5 +65,7 @@ export const config = {
   trustProxy: trustProxy(),
   smtp: smtp(),
   adminAllowedIps: adminAllowedIps(),
+  // Optional: lihim na susi para sa Vercel Cron. Kapag wala, sarado ang cron route.
+  cronSecret: process.env.CRON_SECRET || null,
   isProduction: process.env.NODE_ENV === 'production',
 } as const

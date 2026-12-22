@@ -7,6 +7,7 @@ import { sharesRouter } from './shares/routes.js'
 import { stripsRouter } from './strips/routes.js'
 import { galleryRouter } from './gallery/routes.js'
 import { adminRouter } from './admin/routes.js'
+import { cronRouter } from './jobs/routes.js'
 import { InputError } from './strips/validate.js'
 import { apiLimiter } from './rateLimit.js'
 
@@ -49,6 +50,9 @@ app.get('/api/health', (_req, res) => {
 })
 
 app.use('/api/auth', authRouter)
+
+// Daily cleanup, called by Vercel Cron (see backend/vercel.json)
+app.use('/api/cron', cronRouter)
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Not found' })
