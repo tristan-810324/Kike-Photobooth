@@ -14,6 +14,8 @@ export interface AuthContextValue {
   user: User | null
   signInWithGoogle: (credential: string) => Promise<void>
   signOut: () => Promise<void>
+  // Tinatanong ulit ang server. Ibinabalik kung naka-sign in ang user.
+  refresh: () => Promise<boolean>
 }
 
 // Nasa sariling file ang context at hook para mag-stay ang AuthContext.tsx na component lang ang export (fast refresh)

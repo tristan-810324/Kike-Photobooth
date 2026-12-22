@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import GoogleSignInButton from '../../features/auth/GoogleSignInButton'
 import { useAuth } from '../../features/auth/authContext'
 import { peekSession } from '../../features/strip/session'
+import { isAndroid, isInAppBrowser, openInChromeHref } from '../../lib/inAppBrowser'
 import './Login.css'
 
 // Saan babalik pagkatapos mag-sign in. Tinatanggap lang ang path sa sarili nating site,
@@ -38,6 +39,18 @@ export default function LoginPage({ onDone }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const next = returnTarget(safeNext(new URLSearchParams(window.location.search).get('next')))
+  // Blangko ang Google sign-in sa Messenger/Facebook browser, kaya ipapaliwanag at ililipat sa totoong browser
+  const [inApp] = useState(isInAppBrowser)
+  const [copied, setCopied] = useState(false)
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
 
   // Kung naka-sign in na, diretso na pabalik
   useEffect(() => {
@@ -83,7 +96,22 @@ export default function LoginPage({ onDone }: Props) {
           <p className="login-lead">to keep your strips in Kike Photobooth</p>
 
           <div className="login-action">
-            {status === 'loading' ? (
+            {inApp ? (
+              <div className="login-inapp" role="status">
+                <p className="login-inapp-text">
+                  Google sign-in does not work inside this app's browser (Messenger or Facebook). Open this page in Chrome or
+                  Safari to sign in.
+                </p>
+                {isAndroid() && (
+                  <a className="login-inapp-open" href={openInChromeHref()}>
+                    Open in Chrome
+                  </a>
+                )}
+                <button className="login-inapp-copy" type="button" onClick={copyLink}>
+                  {copied ? 'Link copied. Paste it in your browser.' : 'Copy link'}
+                </button>
+              </div>
+            ) : status === 'loading' ? (
               <p className="login-status" role="status">Checking your session...</p>
             ) : (
               <GoogleSignInButton onCredential={handleCredential} onError={setError} />

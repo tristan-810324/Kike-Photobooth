@@ -21,6 +21,8 @@ interface Props {
   images: HTMLImageElement[]
   design: StripDesign
   signedIn: boolean
+  // Tinatanong ulit ang server kung naka-sign in. Ibinabalik kung totoo.
+  checkSignedIn: () => Promise<boolean>
   onRequireLogin: () => void
   onBack: () => void
   onNew: () => void
@@ -33,7 +35,7 @@ function formatDate(value: string): string {
   return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 }
 
-export default function FinishStep({ images, design, signedIn, onRequireLogin, onBack, onNew }: Props) {
+export default function FinishStep({ images, design, signedIn, checkSignedIn, onRequireLogin, onBack, onNew }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [busy, setBusy] = useState<Busy>(null)
   const [error, setError] = useState<string | null>(null)
@@ -63,19 +65,35 @@ export default function FinishStep({ images, design, signedIn, onRequireLogin, o
     if (canvasRef.current) renderStrip(canvasRef.current, images, design, { scale: FULL_SCALE })
   }, [images, design, artVersion])
 
-  // Saving, downloading, and sharing all need an account (D17)
+  // Saving, downloading, and sharing all need an account (D17).
+  // Bago idiretso sa sign-in, tinatanong muna ulit ang server. Ang lumang "signed-out" na status
+  // (halimbawa, mahinang signal pagbukas) ay hindi dapat magpa-sign in ulit sa taong naka-sign in na.
   const gate = (task: () => Promise<void>, kind: Exclude<Busy, null>) => {
-    if (!signedIn) {
-      onRequireLogin()
-      return
-    }
     setError(null)
     setBusy(kind)
-    task()
-      .catch((err: unknown) => {
+    void (async () => {
+      try {
+        const ok = signedIn || (await checkSignedIn())
+        if (!ok) {
+          onRequireLogin()
+          return
+        }
+        await task()
+      } catch (err: unknown) {
+        // 401 lang kapag talagang nag-expire ang session habang nasa page
+        if (err instanceof ApiError && err.status === 401) {
+          if (await checkSignedIn()) {
+            setError('Something went wrong. Please try again.')
+          } else {
+            onRequireLogin()
+          }
+          return
+        }
         setError(err instanceof ApiError || err instanceof Error ? err.message : 'Something went wrong. Please try again.')
-      })
-      .finally(() => setBusy(null))
+      } finally {
+        setBusy(null)
+      }
+    })()
   }
 
   const fullCanvas = (): HTMLCanvasElement => {

@@ -15,6 +15,8 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   const response = await fetch(path, {
     ...init,
     credentials: 'same-origin',
+    // Session answers change on their own (sign-in, expiry), so a browser must never reuse an old one
+    cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
       ...init.headers,

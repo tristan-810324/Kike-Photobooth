@@ -92,7 +92,7 @@ function BoothSteps({ current }: { current: number }) {
 }
 
 export default function BoothPage() {
-  const { status: authStatus } = useAuth()
+  const { status: authStatus, refresh: refreshSession } = useAuth()
   const navigate = useNavigate()
   // Coming back from login: the whole unsaved strip is restored from the session (D20)
   const [restored] = useState(peekSession)
@@ -485,6 +485,7 @@ export default function BoothPage() {
             images={images}
             design={design}
             signedIn={authStatus === 'signed-in'}
+            checkSignedIn={refreshSession}
             onRequireLogin={requireLogin}
             onBack={() => setStep('edit')}
             onNew={() => {
