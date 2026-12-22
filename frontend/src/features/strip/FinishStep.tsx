@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../lib/api'
-import { unlockDateToIso, type StripDesign } from './design'
+import { frameById, unlockDateToIso, type StripDesign } from './design'
 import {
   FULL_SCALE,
   MAX_UPLOAD_BYTES,
@@ -12,8 +12,8 @@ import {
   makePdf,
   makeThumb,
 } from './output'
-import { renderStrip } from './render'
-import { createShare, revokeShare, saveStrip, shareUrl, type SavedStrip } from './stripsApi'
+import { loadFrameArt, loadKekiStickers, renderStrip } from './render'
+import { createShare, revokeShare, saveStrip, setInGallery, shareUrl, type SavedStrip } from './stripsApi'
 
 type Busy = 'save' | 'image' | 'pdf' | 'gif' | 'share' | null
 
@@ -41,12 +41,27 @@ export default function FinishStep({ images, design, signedIn, onRequireLogin, o
   const [link, setLink] = useState<string | null>(null)
   const [qr, setQr] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [galleryBusy, setGalleryBusy] = useState(false)
+  const [galleryError, setGalleryError] = useState<string | null>(null)
+  const [galleryOpen, setGalleryOpen] = useState(false)
 
   const isCapsule = design.unlockDate !== ''
 
+  // Artwork frames and Keki stickers must be loaded before the strip is drawn, or they are left out of the saved image
+  const [artVersion, setArtVersion] = useState(0)
+  useEffect(() => {
+    let live = true
+    void Promise.all([loadFrameArt(frameById(design.frameId)), loadKekiStickers()]).then(() => {
+      if (live) setArtVersion((v) => v + 1)
+    })
+    return () => {
+      live = false
+    }
+  }, [design.frameId])
+
   useEffect(() => {
     if (canvasRef.current) renderStrip(canvasRef.current, images, design, { scale: FULL_SCALE })
-  }, [images, design])
+  }, [images, design, artVersion])
 
   // Saving, downloading, and sharing all need an account (D17)
   const gate = (task: () => Promise<void>, kind: Exclude<Busy, null>) => {
@@ -103,14 +118,16 @@ export default function FinishStep({ images, design, signedIn, onRequireLogin, o
     return strip
   }
 
-  const onSave = () => gate(async () => void (await ensureSaved()), 'save')
+  const onSave = () =>
+    gate(async () => {
+      const strip = await ensureSaved()
+      if (strip.galleryStatus === 'none' && !strip.locked && !isCapsule) setGalleryOpen(true)
+    }, 'save')
 
   const onDownloadImage = () =>
     gate(async () => downloadBlob(await canvasToBlob(fullCanvas(), 'image/png'), 'kike-strip.png'), 'image')
 
   const onDownloadPdf = () => gate(async () => downloadBlob(await makePdf(fullCanvas()), 'kike-strip-4x6.pdf'), 'pdf')
-
-  const onDownloadGif = () => gate(async () => downloadBlob(await makeGif(images, design), 'kike-strip.gif'), 'gif')
 
   const onShare = () =>
     gate(async () => {
@@ -139,6 +156,27 @@ export default function FinishStep({ images, design, signedIn, onRequireLogin, o
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
       setError('Could not copy the link. Select it and copy it by hand.')
+    }
+  }
+
+  useEffect(() => {
+    if (!galleryOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setGalleryOpen(false)
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [galleryOpen])
+
+  // Only the picture goes to the gallery, and only when the user says yes
+  const toggleGallery = async (shared: boolean) => {
+    if (!saved) return
+    setGalleryError(null)
+    setGalleryBusy(true)
+    try {
+      setSaved(await setInGallery(saved.id, shared))
+    } catch (err) {
+      setGalleryError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
+    } finally {
+      setGalleryBusy(false)
     }
   }
 
@@ -182,12 +220,18 @@ export default function FinishStep({ images, design, signedIn, onRequireLogin, o
           <button className="booth-secondary" type="button" onClick={onDownloadPdf} disabled={disabled}>
             {label('pdf', 'Print-ready PDF (4x6 in)', 'Preparing...')}
           </button>
-          <button className="booth-secondary" type="button" onClick={onDownloadGif} disabled={disabled}>
-            {label('gif', 'Animated GIF', 'Making GIF...')}
-          </button>
           <button className="booth-secondary" type="button" onClick={onShare} disabled={disabled || isCapsule}>
             {label('share', 'Get share link', 'Creating link...')}
           </button>
+          {saved && !isCapsule && (
+            <button className="booth-secondary" type="button" onClick={() => setGalleryOpen(true)} disabled={galleryBusy}>
+              {saved.galleryStatus === 'approved'
+                ? 'In the gallery'
+                : saved.galleryStatus === 'pending'
+                  ? 'Gallery review pending'
+                  : 'Send to gallery'}
+            </button>
+          )}
         </div>
 
         {isCapsule && (
@@ -229,6 +273,70 @@ export default function FinishStep({ images, design, signedIn, onRequireLogin, o
           </button>
         </div>
       </div>
+
+      {galleryOpen && saved && (
+        <div className="finish-modal-overlay" onClick={() => setGalleryOpen(false)}>
+          <div
+            className="finish-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="gallery-dialog-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button type="button" className="finish-modal-close" aria-label="Close" onClick={() => setGalleryOpen(false)}>
+              ×
+            </button>
+
+            {saved.galleryStatus === 'none' && (
+              <>
+                <h2 className="finish-modal-title" id="gallery-dialog-title">Send this strip for feedback?</h2>
+                <p className="finish-modal-text">
+                  Our team reviews it first. If it is approved, it may show in the gallery. Your name and account are never
+                  shown.
+                </p>
+                <div className="finish-modal-actions">
+                  <button className="btn btn-primary" type="button" onClick={() => toggleGallery(true)} disabled={galleryBusy}>
+                    {galleryBusy ? 'Sending...' : 'Yes, send it'}
+                  </button>
+                  <button className="booth-secondary" type="button" onClick={() => setGalleryOpen(false)} disabled={galleryBusy}>
+                    No thanks
+                  </button>
+                </div>
+              </>
+            )}
+
+            {saved.galleryStatus === 'pending' && (
+              <>
+                <h2 className="finish-modal-title" id="gallery-dialog-title">Waiting for review</h2>
+                <p className="finish-modal-text">Our team checks each picture before it can show in the gallery.</p>
+                <div className="finish-modal-actions">
+                  <button className="booth-secondary" type="button" onClick={() => toggleGallery(false)} disabled={galleryBusy}>
+                    {galleryBusy ? 'Updating...' : 'Cancel the request'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {saved.galleryStatus === 'approved' && (
+              <>
+                <h2 className="finish-modal-title" id="gallery-dialog-title">It is in the gallery</h2>
+                <p className="finish-modal-text">Only the picture is shown, not your name.</p>
+                <div className="finish-modal-actions">
+                  <button className="booth-secondary" type="button" onClick={() => toggleGallery(false)} disabled={galleryBusy}>
+                    {galleryBusy ? 'Updating...' : 'Take it out of the gallery'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {galleryError && (
+              <p className="booth-notice" role="alert">
+                {galleryError}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   )
 }

@@ -1,27 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AccountMenu from "../../features/auth/AccountMenu";
+import { galleryThumbUrl, listGallery, type GalleryStrip } from "../../features/strip/stripsApi";
 import "./Gallery.css";
 
 const YEAR = new Date().getFullYear();
 
-// Photo strip frames. "theme" is used by the filter buttons.
-const FRAMES = [
-  { name: "Classic Cream", theme: "classic", src: "/images/Gallery_Strip_Classic_Cream.webp" },
-  { name: "Sakura Pink", theme: "sakura", src: "/images/Gallery_Strip_Sakura_Pink.webp" },
-  { name: "Matcha Garden", theme: "nature", src: "/images/Gallery_Strip_Matcha_Garden.webp" },
-  { name: "Ocean Breeze", theme: "ocean", src: "/images/Gallery_Strip_Ocean_Breeze.webp" },
-];
-
-const FRAME_FILTERS = [
-  { key: "all", label: "All frames" },
-  { key: "classic", label: "Classic" },
-  { key: "sakura", label: "Sakura" },
-  { key: "nature", label: "Nature" },
-];
-
 export default function GalleryPage() {
-  const [filter, setFilter] = useState("all");
-  const visibleFrames = FRAMES.filter((f) => filter === "all" || f.theme === filter);
+  // Strips our users chose to share. Only pictures are listed, never who made them.
+  const [userStrips, setUserStrips] = useState<GalleryStrip[]>([]);
+  const [userStatus, setUserStatus] = useState<"loading" | "ready" | "error">("loading");
+  useEffect(() => {
+    let live = true;
+    listGallery()
+      .then((strips) => {
+        if (!live) return;
+        setUserStrips(strips);
+        setUserStatus("ready");
+      })
+      .catch(() => {
+        if (live) setUserStatus("error");
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   return (
     <div className="gallery-page">
@@ -49,35 +51,34 @@ export default function GalleryPage() {
                 Little moments.
                 <em>Made to keep.</em>
               </h1>
-              <p className="gallery-text">Find a frame for your next favorite memory.</p>
+              <p className="gallery-text">Pictures our users chose to share.</p>
             </div>
           </header>
 
-          <div className="gallery-toolbar">
-            <h2 className="gallery-tab">Frame showcase</h2>
-            <div className="gallery-filters" role="group" aria-label="Filter frames by theme">
-              {FRAME_FILTERS.map((f) => (
-                <button
-                  key={f.key}
-                  type="button"
-                  className={`gallery-chip${filter === f.key ? " is-active" : ""}`}
-                  aria-pressed={filter === f.key}
-                  onClick={() => setFilter(f.key)}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <ul className="gallery-frames">
-            {visibleFrames.map((f) => (
-              <li className="gallery-frame" key={f.name}>
-                <img src={f.src} alt={`${f.name} photo strip with four pictures`} width="300" height="600" loading="lazy" />
-                <p className="gallery-frame-name">{f.name}</p>
-              </li>
-            ))}
-          </ul>
+          <section className="gallery-users" aria-labelledby="gallery-users-title">
+            <h2 className="gallery-tab" id="gallery-users-title">Made by our users</h2>
+            {userStatus === "loading" && <p className="gallery-text" role="status">Loading the gallery...</p>}
+            {userStatus === "error" && (
+              <p className="gallery-text" role="alert">The gallery could not be loaded right now. Try again later.</p>
+            )}
+            {userStatus === "ready" && userStrips.length === 0 && (
+              <p className="gallery-text">No strips shared yet. Be the first one.</p>
+            )}
+            {userStatus === "ready" && userStrips.length > 0 && (
+              <ul className="gallery-frames">
+                {userStrips.map((strip) => (
+                  <li className="gallery-frame" key={strip.id}>
+                    <img
+                      src={galleryThumbUrl(strip.id)}
+                      alt="A photo strip shared by one of our users"
+                      loading="lazy"
+                      style={{ aspectRatio: `${strip.width} / ${strip.height}`, height: "auto" }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </section>
       </main>
 

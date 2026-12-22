@@ -9,21 +9,32 @@ export function flash(el: HTMLElement | null) {
 
 let audio: AudioContext | null = null
 
-// A short burst of noise with a quick fade, like a camera shutter. No sound file needed.
+// One sharp click, a little band-passed noise with a very fast decay
+function click(ctx: AudioContext, when: number, peak: number) {
+  const length = Math.floor(ctx.sampleRate * 0.05)
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp((-i / length) * 60)
+  const source = ctx.createBufferSource()
+  source.buffer = buffer
+  const band = ctx.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.value = 2400
+  band.Q.value = 1.2
+  const gain = ctx.createGain()
+  gain.gain.value = peak
+  source.connect(band).connect(gain).connect(ctx.destination)
+  source.start(when)
+}
+
+// A camera shutter: the mirror clicks up, then down a moment later. Quieter than before.
 export function playShutter() {
   try {
     audio ??= new AudioContext()
     if (audio.state === 'suspended') void audio.resume()
-    const length = Math.floor(audio.sampleRate * 0.12)
-    const buffer = audio.createBuffer(1, length, audio.sampleRate)
-    const data = buffer.getChannelData(0)
-    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 2
-    const source = audio.createBufferSource()
-    source.buffer = buffer
-    const gain = audio.createGain()
-    gain.gain.value = 0.35
-    source.connect(gain).connect(audio.destination)
-    source.start()
+    const now = audio.currentTime
+    click(audio, now, 0.22)
+    click(audio, now + 0.07, 0.14)
   } catch {
     // no audio available, that is fine
   }

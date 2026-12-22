@@ -5,14 +5,29 @@ import { readdir, readFile } from 'node:fs/promises'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { after, before, test } from 'node:test'
+import sharp from 'sharp'
+import { hashPassword } from '../src/admin/password.js'
+import { adminLoginLimiter } from '../src/rateLimit.js'
+import { ipKeyGenerator } from 'express-rate-limit'
 
 const SCHEMA = `kike_test_${process.pid}`
 process.env.PGOPTIONS = `-c search_path=${SCHEMA}` // must be set before the pool is created
+// Read when the config module loads, so they must be set before the imports below. Test values only.
+process.env.SMTP_HOST = 'smtp.example.test'
+process.env.SMTP_PORT = '587'
+process.env.SMTP_USER = 'mailer@example.test'
+process.env.SMTP_PASS = 'test-only'
 
 const { pool } = await import('../src/db.js')
 const { app } = await import('../src/app.js')
 const { createSessionToken } = await import('../src/auth/session.js')
+const { createAdminToken } = await import('../src/admin/adminSession.js')
 const { purgeTrash } = await import('../src/jobs/purgeTrash.js')
+const { overStorageLimit, MAX_USER_BYTES } = await import('../src/strips/routes.js')
+const { isAllowedAdminIp } = await import('../src/admin/routes.js')
+const { setCodeSenderForTests } = await import('../src/admin/emailCode.js')
+
+const ADMIN = { email: 'admin@example.test', password: 'correct horse battery' }
 
 let server: Server
 let base = ''
@@ -20,8 +35,13 @@ let ana = ''
 let ben = ''
 let anaId = ''
 
-const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(600, 7)])
-const gif = Buffer.concat([Buffer.from('GIF89a'), Buffer.alloc(200, 1)])
+// Real pictures, so the server's image check accepts them
+const jpeg = await sharp({ create: { width: 40, height: 60, channels: 3, background: { r: 200, g: 120, b: 90 } } })
+  .jpeg()
+  .toBuffer()
+// The smallest valid GIF there is (1 x 1 pixel)
+const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64')
+
 const body = (extra: object = {}) => ({
   image: jpeg.toString('base64'), thumb: jpeg.toString('base64'), gif: gif.toString('base64'),
   width: 600, height: 1800, photoCount: 4, layout: 'vertical', frameId: 'classic-cream',
@@ -37,6 +57,14 @@ async function call(method: string, path: string, cookie = '', data?: unknown) {
   const buffer = Buffer.from(await res.arrayBuffer())
   const json = res.headers.get('content-type')?.includes('json') ? JSON.parse(buffer.toString()) : null
   return { status: res.status, json, buffer, headers: res.headers }
+}
+
+// The server re-encodes pictures, so check the result is a JPEG of the same size instead of the same bytes
+async function assertJpeg(buffer: Buffer) {
+  const meta = await sharp(buffer).metadata()
+  assert.equal(meta.format, 'jpeg')
+  assert.equal(meta.width, 40)
+  assert.equal(meta.height, 60)
 }
 
 const save = async (cookie: string, extra: object = {}) => {
@@ -57,6 +85,8 @@ before(async () => {
   anaId = rows[0].id
   ana = await createSessionToken(anaId)
   ben = await createSessionToken(rows[1].id)
+  await pool.query('INSERT INTO admin_accounts (email, password_hash) VALUES ($1, $2)',
+    [ADMIN.email, await hashPassword(ADMIN.password)])
   server = app.listen(0)
   await new Promise((resolve) => server.once('listening', resolve))
   base = `http://localhost:${(server.address() as AddressInfo).port}`
@@ -78,12 +108,12 @@ test('every strip route needs a session', async () => {
   }
 })
 
-test('save, list, and read back the same bytes', async () => {
+test('save, list, and read back the pictures', async () => {
   const id = await save(ana)
   const list = await call('GET', '/api/strips', ana)
   assert.ok(list.json.strips.some((s: { id: string }) => s.id === id))
   assert.ok(!list.buffer.includes(jpeg.toString('base64').slice(0, 60)))
-  assert.deepEqual((await call('GET', `/api/strips/${id}/image`, ana)).buffer, jpeg)
+  await assertJpeg((await call('GET', `/api/strips/${id}/image`, ana)).buffer)
   assert.deepEqual((await call('GET', `/api/strips/${id}/gif`, ana)).buffer, gif)
   assert.equal((await call('GET', `/api/strips/${id}`, ana)).json.strip.backNote, 'Secret note')
 })
@@ -101,9 +131,12 @@ test('another user cannot see or change a strip', async () => {
 })
 
 test('bad input is refused with a clear message', async () => {
+  const notAPicture = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(600, 7)])
+  const fakeGif = Buffer.concat([Buffer.from('GIF89a'), Buffer.alloc(200, 1)])
   const cases: [object, number][] = [
     [{ image: 'not base64!' }, 400], [{ image: gif.toString('base64') }, 400], [{ gif: jpeg.toString('base64') }, 400],
-    [{ photoCount: 5 }, 400], [{ layout: 'circle' }, 400], [{ frameId: '../x' }, 400], [{ caption: 'x'.repeat(81) }, 400],
+    [{ image: notAPicture.toString('base64') }, 400], [{ gif: fakeGif.toString('base64') }, 400],
+    [{ photoCount: 7 }, 400], [{ layout: 'circle' }, 400], [{ frameId: '../x' }, 400], [{ caption: 'x'.repeat(81) }, 400],
     [{ unlockAt: '2020-01-01' }, 400], [{ unlockAt: 'soon' }, 400],
     [{ image: Buffer.concat([jpeg, Buffer.alloc(5 * 1024 * 1024)]).toString('base64') }, 413],
     [{ image: 'A'.repeat(9_000_000) }, 413],
@@ -130,7 +163,7 @@ test('a locked time capsule leaks nothing, then opens', async () => {
   assert.equal((await call('POST', `/api/strips/${id}/share`, ana)).status, 403)
 
   await pool.query("UPDATE strips SET unlock_at = now() - interval '1 second' WHERE id = $1", [id])
-  assert.deepEqual((await call('GET', `/api/strips/${id}/image`, ana)).buffer, jpeg)
+  await assertJpeg((await call('GET', `/api/strips/${id}/image`, ana)).buffer)
   assert.equal((await call('GET', `/api/strips/${id}`, ana)).json.strip.caption, 'Hidden words')
 })
 
@@ -143,7 +176,7 @@ test('share link: public, anonymous, revocable', async () => {
   const open = await call('GET', `/api/shares/${token}`)
   assert.deepEqual(open.json, { strip: { width: 600, height: 1800 } })
   const picture = await call('GET', `/api/shares/${token}/image`)
-  assert.deepEqual(picture.buffer, jpeg)
+  await assertJpeg(picture.buffer)
   assert.equal(picture.headers.get('cache-control'), 'no-store')
 
   await call('DELETE', `/api/strips/${id}`, ana) // in trash: link pauses
@@ -188,4 +221,164 @@ test('the 200 strip limit holds, even for saves at the same time', async () => {
   )
   const results = await Promise.all([1, 2, 3].map(() => call('POST', '/api/strips', ana, body())))
   assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409])
+})
+
+test('the storage limit counts the pictures already saved', () => {
+  assert.equal(overStorageLimit(MAX_USER_BYTES - 10, 10), false)
+  assert.equal(overStorageLimit(MAX_USER_BYTES - 10, 11), true)
+})
+
+test('responses carry security headers, and debug endpoints are gone', async () => {
+  const health = await call('GET', '/api/health')
+  assert.equal(health.status, 200)
+  assert.equal(health.headers.get('x-content-type-options'), 'nosniff')
+  assert.equal(health.headers.get('x-frame-options'), 'SAMEORIGIN')
+  assert.ok(health.headers.get('content-security-policy')?.includes("default-src 'none'"))
+  assert.equal(health.headers.get('x-powered-by'), null)
+  assert.equal((await call('GET', '/api/db-test')).status, 404)
+})
+
+test('a user session cannot be used as an admin session, or the other way around', async () => {
+  const adminToken = await createAdminToken(anaId)
+  assert.equal((await call('GET', '/api/strips', adminToken)).status, 401)
+  const res = await fetch(`${base}/api/admin/me`, { headers: { Cookie: `kike_admin=${ana}` } })
+  assert.equal(res.status, 401)
+})
+
+// The sign-in code is captured here instead of being emailed. Production never uses this.
+const sent: { to: string; code: string }[] = []
+let lastCode = ''
+const capture = async (to: string, code: string) => {
+  sent.push({ to, code })
+  lastCode = code
+}
+setCodeSenderForTests(capture)
+
+// A 6-digit code that is not the given one
+function wrongCodeFor(real: string): string {
+  let code = real
+  while (code === real) code = String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0')
+  return code
+}
+
+// Clears the admin login counter for the test client, so each test starts with a full allowance
+async function resetLoginLimit() {
+  for (const ip of ['::1', '127.0.0.1', '::ffff:127.0.0.1']) await adminLoginLimiter.resetKey(ipKeyGenerator(ip))
+}
+
+async function resetAdmin() {
+  await resetLoginLimit()
+  await pool.query('UPDATE admin_accounts SET failed_attempts = 0, locked_until = NULL WHERE email = $1', [ADMIN.email])
+  sent.length = 0
+}
+
+const login = (body: object) => call('POST', '/api/admin/login', '', body)
+const verify = (challenge: string, code: string) => call('POST', '/api/admin/login/verify', '', { challenge, code })
+const cookieFrom = (res: { headers: Headers }) => /kike_admin=([^;]+)/.exec(res.headers.get('set-cookie') ?? '')?.[1]
+
+test('admin sign-in: password, then the emailed code, and the code works once', async () => {
+  await resetAdmin()
+  const step1 = await login(ADMIN)
+  assert.equal(step1.status, 200)
+  assert.equal(step1.json.step, 'code')
+  assert.equal(cookieFrom(step1), undefined, 'nothing is signed in after the password alone')
+  assert.equal(step1.headers.get('cache-control'), 'no-store')
+  assert.equal(step1.headers.get('x-robots-tag'), 'noindex, nofollow')
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0].to, ADMIN.email)
+  assert.match(sent[0].code, /^\d{6}$/)
+
+  const right = await verify(step1.json.challenge, lastCode)
+  assert.equal(right.status, 200, JSON.stringify(right.json))
+  const cookie = cookieFrom(right)
+  assert.ok(cookie)
+  assert.equal((await fetch(`${base}/api/admin/me`, { headers: { Cookie: `kike_admin=${cookie}` } })).status, 200)
+  assert.equal((await verify(step1.json.challenge, lastCode)).status, 401, 'the same code cannot be used twice')
+})
+
+test('a wrong code is refused, and the right code still works before the 5th wrong try', async () => {
+  await resetAdmin()
+  const step1 = await login(ADMIN)
+  assert.equal((await verify(step1.json.challenge, wrongCodeFor(lastCode))).status, 401)
+  assert.equal((await verify(step1.json.challenge, wrongCodeFor(lastCode))).status, 401)
+  assert.equal((await verify(step1.json.challenge, lastCode)).status, 200)
+})
+
+test('after 5 wrong codes, that code is dead and the admin must start over', async () => {
+  await resetAdmin()
+  const step1 = await login(ADMIN)
+  for (let i = 0; i < 5; i++) assert.equal((await verify(step1.json.challenge, wrongCodeFor(lastCode))).status, 401)
+  const dead = await verify(step1.json.challenge, lastCode)
+  assert.equal(dead.status, 401)
+  assert.match(dead.json.error, /expired or was already used/)
+})
+
+test('a newer code makes the older one useless', async () => {
+  await resetAdmin()
+  const first = await login(ADMIN)
+  const firstCode = lastCode
+  const second = await login(ADMIN)
+  assert.equal((await verify(first.json.challenge, firstCode)).status, 401)
+  assert.equal((await verify(second.json.challenge, lastCode)).status, 200)
+})
+
+test('a code expires after 10 minutes', async () => {
+  await resetAdmin()
+  const step1 = await login(ADMIN)
+  await pool.query(
+    "UPDATE admin_login_codes SET expires_at = now() - interval '1 minute' WHERE admin_id = (SELECT id FROM admin_accounts WHERE email = $1)",
+    [ADMIN.email],
+  )
+  assert.equal((await verify(step1.json.challenge, lastCode)).status, 401)
+})
+
+test('wrong email, wrong password, and a locked account all get the same answer, and no code is sent', async () => {
+  await resetAdmin()
+  const unknown = await login({ email: 'nobody@example.test', password: ADMIN.password })
+  const wrongPassword = await login({ ...ADMIN, password: 'not the password' })
+  assert.equal(unknown.status, 401)
+  assert.equal(wrongPassword.status, 401)
+  assert.deepEqual(wrongPassword.json, unknown.json)
+  assert.equal(sent.length, 0)
+
+  for (let i = 0; i < 4; i++) await login({ ...ADMIN, password: 'not the password' }) // 5 wrong tries: locked
+  const lockedWrong = await login({ ...ADMIN, password: 'not the password' })
+  const lockedRight = await login(ADMIN)
+  assert.equal(lockedWrong.status, 401)
+  assert.equal(lockedRight.status, 401)
+  assert.deepEqual(lockedWrong.json, unknown.json)
+  assert.deepEqual(lockedRight.json, unknown.json)
+  assert.equal(sent.length, 0, 'a locked account gets no code')
+})
+
+test('a failed email does not leave a usable code behind', async () => {
+  await resetAdmin()
+  setCodeSenderForTests(async () => {
+    throw new Error('mail server is down')
+  })
+  const failed = await login(ADMIN)
+  setCodeSenderForTests(capture)
+  assert.equal(failed.status, 503)
+  assert.match(failed.json.error, /could not send the code/i)
+  assert.equal((await verify(failed.json.challenge ?? '', '000000')).status, 401)
+})
+
+test('the code step cannot be reached without a valid challenge', async () => {
+  await resetAdmin()
+  assert.equal((await verify('', '123456')).status, 401)
+  assert.equal((await verify(ana, '123456')).status, 401, 'a user session is not a challenge')
+})
+
+test('admin portal helper: an empty allowlist allows everyone, a list allows only its addresses', () => {
+  assert.equal(isAllowedAdminIp([], '198.51.100.1'), true)
+  assert.equal(isAllowedAdminIp(['203.0.113.7'], '::ffff:203.0.113.7'), true)
+  assert.equal(isAllowedAdminIp(['203.0.113.7'], '198.51.100.1'), false)
+  assert.equal(isAllowedAdminIp(['203.0.113.7'], undefined), false)
+})
+
+test('admin login is rate limited per IP', async () => {
+  await resetAdmin()
+  for (let i = 0; i < 10; i++) assert.equal((await login({ ...ADMIN, password: 'not the password' })).status, 401)
+  assert.equal((await login({ ...ADMIN, password: 'not the password' })).status, 429)
+  await resetAdmin()
 })

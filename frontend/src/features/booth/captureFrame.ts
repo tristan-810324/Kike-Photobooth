@@ -49,8 +49,8 @@ function checkQuality(source: HTMLCanvasElement): { good: boolean; reason?: 'dar
   return { good: true }
 }
 
-// Kinukuha ang kasalukuyang frame at nilalagyan ng mirror, para pareho ang nakikita sa preview at ang nasa kuha
-export function captureFrame(video: HTMLVideoElement, canvas: HTMLCanvasElement): CapturedFrame {
+// Kinukuha ang kasalukuyang frame. Kapag naka-on ang mirror, binabaligtad ito para pareho ang nakikita sa preview at ang nasa kuha
+export function captureFrame(video: HTMLVideoElement, canvas: HTMLCanvasElement, mirror = true): CapturedFrame {
   const vw = video.videoWidth
   const vh = video.videoHeight
   if (!vw || !vh) return { dataUrl: '', good: false, reason: 'dark' }
@@ -63,8 +63,10 @@ export function captureFrame(video: HTMLVideoElement, canvas: HTMLCanvasElement)
   const ctx = canvas.getContext('2d')
   if (!ctx) return { dataUrl: '', good: false, reason: 'dark' }
 
-  ctx.translate(w, 0)
-  ctx.scale(-1, 1)
+  if (mirror) {
+    ctx.translate(w, 0)
+    ctx.scale(-1, 1)
+  }
   ctx.drawImage(video, 0, 0, w, h)
   ctx.setTransform(1, 0, 0, 1, 0, 0)
 

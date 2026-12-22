@@ -1,37 +1,25 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import {
-  DOODLE_COLORS,
   FILTERS,
-  FONTS,
-  FRAMES,
-  LAYOUTS,
-  MAX_CAPTION,
-  STICKERS,
-  earliestUnlockDate,
+  KEKI_STICKERS,
+  PRESETS,
+  framesFor,
   newId,
   type PlacedItem,
   type StripDesign,
+  type StripPreset,
 } from './design'
-import { geometry, itemHitRadius, renderStrip } from './render'
+import { photoLayoutById } from './layouts'
+import { geometry, itemHitRadius, loadFrameArt, loadKekiStickers, renderStrip } from './render'
 
-type Tool = 'style' | 'stickers' | 'text' | 'draw' | 'details'
+type Tool = 'style' | 'stickers'
 
 const TOOLS: { id: Tool; label: string }[] = [
   { id: 'style', label: 'Style' },
   { id: 'stickers', label: 'Stickers' },
-  { id: 'text', label: 'Text' },
-  { id: 'draw', label: 'Draw' },
-  { id: 'details', label: 'Details' },
-]
-
-const BRUSH_SIZES = [
-  { label: 'Thin', size: 0.008 },
-  { label: 'Medium', size: 0.016 },
-  { label: 'Thick', size: 0.03 },
 ]
 
 const MAX_ITEMS = 30
-const MAX_STROKES = 200
 
 interface Props {
   images: HTMLImageElement[]
@@ -45,28 +33,52 @@ export default function EditorStep({ images, design, onDesign, onBack, onDone }:
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const frameRef = useRef(0)
   const dragRef = useRef<{ id: string; dx: number; dy: number } | null>(null)
-  const drawingRef = useRef(false)
 
   const [tool, setTool] = useState<Tool>('style')
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [brushColor, setBrushColor] = useState(DOODLE_COLORS[0])
-  const [brushSize, setBrushSize] = useState(BRUSH_SIZES[1].size)
-  const [textValue, setTextValue] = useState('')
-  const [textFont, setTextFont] = useState(FONTS[0].id)
-  const [textColor, setTextColor] = useState('#8a1028')
 
-  // One render per animation frame, so dragging and drawing stay smooth
+  // Artwork frames load after the first render, so this makes the preview draw again once they are here
+  const [artVersion, setArtVersion] = useState(0)
+  useEffect(() => {
+    let live = true
+    const frame = framesFor(design.layout).find((f) => f.id === design.frameId)
+    if (frame) {
+      void loadFrameArt(frame).then(() => {
+        if (live) setArtVersion((v) => v + 1)
+      })
+    }
+    return () => {
+      live = false
+    }
+  }, [design.frameId, design.layout])
+
+  // Keki stickers load once; the preview draws again when they are here
+  useEffect(() => {
+    let live = true
+    void loadKekiStickers().then(() => {
+      if (live) setArtVersion((v) => v + 1)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+
+  // One render per animation frame, so dragging stays smooth
   useEffect(() => {
     cancelAnimationFrame(frameRef.current)
     frameRef.current = requestAnimationFrame(() => {
       if (canvasRef.current) renderStrip(canvasRef.current, images, design)
     })
     return () => cancelAnimationFrame(frameRef.current)
-  }, [images, design])
+  }, [images, design, artVersion])
 
-  const geo = geometry(design.layout, images.length)
+  const geo = geometry(design.layout, images.length, design.frameId)
   const selected = design.items.find((i) => i.id === selectedId) ?? null
-  const canMove = tool === 'stickers' || tool === 'text'
+  const canMove = tool === 'stickers'
+
+  // The first photo is used for the filter and frame thumbnails, so each choice is seen on a real shot
+  const thumb = images[0]?.src
+  const layoutLabel = photoLayoutById(design.layout)?.label
 
   const addItem = (item: Omit<PlacedItem, 'id' | 'x' | 'y'>) => {
     if (design.items.length >= MAX_ITEMS) return
@@ -74,6 +86,37 @@ export default function EditorStep({ images, design, onDesign, onBack, onDone }:
     const placed: PlacedItem = { ...item, id: newId(), x: jitter(), y: jitter() }
     onDesign((d) => ({ ...d, items: [...d.items, placed] }))
     setSelectedId(placed.id)
+  }
+
+  // A preset replaces the frame, filter, caption, date and stickers. Photos and the back note stay.
+  // Preset stickers sit in the footer, beside the brand mark. The spot is worked out from the layout's
+  // footer, so it lands in the same place whichever layout is chosen.
+  const applyPreset = (p: StripPreset) => {
+    setSelectedId(null)
+    const g = geometry(design.layout, images.length, p.frameId)
+    const footerMid = (g.footerY + g.footerH / 2) / g.height
+    const spots = {
+      'footer-left': { x: 0.17, y: footerMid },
+      'footer-right': { x: 0.83, y: footerMid },
+    }
+    onDesign((d) => ({
+      ...d,
+      frameId: p.frameId,
+      filter: p.filter,
+      caption: p.caption,
+      showDate: p.showDate,
+      items: p.stickers.map((s) => ({
+        id: newId(),
+        kind: 'image',
+        value: s.src,
+        x: spots[s.spot].x,
+        y: spots[s.spot].y,
+        // Smaller on wide layouts, so a sticker never runs past the footer
+        size: Math.min(0.15, (g.footerH * 0.8) / g.width),
+        font: '',
+        color: '',
+      })),
+    }))
   }
 
   const updateItem = (id: string, patch: Partial<PlacedItem>) =>
@@ -91,13 +134,6 @@ export default function EditorStep({ images, design, onDesign, onBack, onDone }:
 
   const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const { x, y, rect } = toPoint(e)
-    if (tool === 'draw') {
-      if (design.strokes.length >= MAX_STROKES) return
-      e.currentTarget.setPointerCapture(e.pointerId)
-      drawingRef.current = true
-      onDesign((d) => ({ ...d, strokes: [...d.strokes, { color: brushColor, size: brushSize, points: [[x, y]] }] }))
-      return
-    }
     if (!canMove) return
     // The topmost item under the finger
     for (let i = design.items.length - 1; i >= 0; i--) {
@@ -114,52 +150,51 @@ export default function EditorStep({ images, design, onDesign, onBack, onDone }:
   }
 
   const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (!dragRef.current) return
     const { x, y } = toPoint(e)
-    if (drawingRef.current) {
-      onDesign((d) => {
-        const strokes = d.strokes.slice()
-        const last = strokes[strokes.length - 1]
-        if (!last) return d
-        strokes[strokes.length - 1] = { ...last, points: [...last.points, [x, y]] }
-        return { ...d, strokes }
-      })
-    } else if (dragRef.current) {
-      const { id, dx, dy } = dragRef.current
-      updateItem(id, { x: Math.min(1, Math.max(0, x + dx)), y: Math.min(1, Math.max(0, y + dy)) })
-    }
+    const { id, dx, dy } = dragRef.current
+    updateItem(id, { x: Math.min(1, Math.max(0, x + dx)), y: Math.min(1, Math.max(0, y + dy)) })
   }
 
   const endPointer = () => {
-    drawingRef.current = false
     dragRef.current = null
   }
-
-  const tomorrow = earliestUnlockDate()
 
   return (
     <section className="editor" aria-label="Edit your strip">
       <div className="editor-preview">
-        <div className="editor-canvas-wrap" style={{ aspectRatio: `${geo.width} / ${geo.height}`, ['--ratio' as string]: geo.width / geo.height }}>
-          <canvas
-            ref={canvasRef}
-            className={`editor-canvas${tool === 'draw' ? ' is-draw' : ''}${canMove ? ' is-move' : ''}`}
-            aria-label="Strip preview"
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={endPointer}
-            onPointerCancel={endPointer}
-          />
-          {selected && canMove && (
-            <span
-              className="editor-selection"
-              style={{
-                left: `${selected.x * 100}%`,
-                top: `${selected.y * 100}%`,
-                width: `${selected.size * 100 * 1.3}%`,
-                aspectRatio: '1',
-              }}
+        <header className="editor-card-head">
+          <h2 className="editor-card-title">Live preview</h2>
+          {layoutLabel && <span className="editor-card-meta">{layoutLabel}</span>}
+        </header>
+
+        <div className="editor-stage">
+          <div className="editor-canvas-wrap" style={{ aspectRatio: `${geo.width} / ${geo.height}`, ['--ratio' as string]: geo.width / geo.height }}>
+            <canvas
+              ref={canvasRef}
+              className={`editor-canvas${canMove ? ' is-move' : ''}`}
+              aria-label="Strip preview"
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={endPointer}
+              onPointerCancel={endPointer}
             />
-          )}
+            {selected && canMove && (
+              <span
+                className="editor-selection"
+                style={{
+                  left: `${selected.x * 100}%`,
+                  top: `${selected.y * 100}%`,
+                  width: `${selected.size * 100 * 1.3}%`,
+                  aspectRatio: '1',
+                }}
+              />
+            )}
+          </div>
+        </div>
+
+        <div className="editor-mascot-row">
+          <img className="editor-mascot" src="/images/keki-editor-real-gestures.webp" alt="" aria-hidden="true" />
         </div>
       </div>
 
@@ -182,266 +217,122 @@ export default function EditorStep({ images, design, onDesign, onBack, onDone }:
         <div className="editor-tools" role="tabpanel">
           {tool === 'style' && (
             <>
+              {/* Layout is picked before the booth, so it is not changed here */}
               <fieldset className="editor-group">
-                <legend>Layout</legend>
-                <div className="editor-chips">
-                  {LAYOUTS.map((l) => (
-                    <button
-                      key={l.id}
-                      type="button"
-                      className={`booth-opt${design.layout === l.id ? ' is-on' : ''}`}
-                      aria-pressed={design.layout === l.id}
-                      onClick={() => onDesign((d) => ({ ...d, layout: l.id }))}
-                    >
-                      {l.label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-
-              <fieldset className="editor-group">
-                <legend>Filter</legend>
-                <div className="editor-chips">
+                <legend>Filters</legend>
+                <div className="editor-filters">
                   {FILTERS.map((f) => (
                     <button
                       key={f.id}
                       type="button"
-                      className={`booth-opt${design.filter === f.id ? ' is-on' : ''}`}
+                      className={`editor-option${design.filter === f.id ? ' is-on' : ''}`}
                       aria-pressed={design.filter === f.id}
                       onClick={() => onDesign((d) => ({ ...d, filter: f.id }))}
                     >
-                      {f.label}
+                      <span className="editor-thumb" data-filter={f.id}>
+                        {thumb && <img src={thumb} alt="" />}
+                      </span>
+                      <span className="editor-option-label">{f.label}</span>
                     </button>
                   ))}
                 </div>
               </fieldset>
 
               <fieldset className="editor-group">
-                <legend>Frame</legend>
+                <legend>Frames</legend>
                 <div className="editor-frames">
-                  {FRAMES.map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      className={`editor-frame${design.frameId === f.id ? ' is-on' : ''}`}
-                      aria-pressed={design.frameId === f.id}
-                      aria-label={`${f.label} frame`}
-                      onClick={() => onDesign((d) => ({ ...d, frameId: f.id }))}
-                    >
-                      <span className="editor-frame-swatch" style={{ background: f.swatch }} />
-                      <span>{f.label}</span>
-                    </button>
-                  ))}
+                  {framesFor(design.layout).map((f) => {
+                    const on = design.frameId === f.id
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        className={`editor-option editor-frame${on ? ' is-on' : ''}`}
+                        style={{ ['--frame-top' as string]: f.bg[0], ['--frame-bottom' as string]: f.bg[1] }}
+                        aria-pressed={on}
+                        aria-label={`${f.label} frame`}
+                        onClick={() => onDesign((d) => ({ ...d, frameId: f.id }))}
+                      >
+                        {f.art ? (
+                          // Artwork frames show the real photos through their windows
+                          <span className="editor-frame-thumb is-art" style={{ ['--art-aspect' as string]: f.art.aspect }}>
+                            {f.art.slots.map(([x, y, w, h], i) =>
+                              images[i] ? (
+                                <img
+                                  key={i}
+                                  className="editor-art-photo"
+                                  src={images[i].src}
+                                  alt=""
+                                  style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}
+                                />
+                              ) : null,
+                            )}
+                            <img className="editor-art-overlay" src={f.art.src} alt="" />
+                            {on && (
+                              <span className="editor-check" aria-hidden="true">
+                                ✓
+                              </span>
+                            )}
+                          </span>
+                        ) : (
+                          <span className="editor-frame-thumb">
+                            {thumb && <img src={thumb} alt="" />}
+                            {on && (
+                              <span className="editor-check" aria-hidden="true">
+                                ✓
+                              </span>
+                            )}
+                          </span>
+                        )}
+                        <span className="editor-option-label">{f.label}</span>
+                      </button>
+                    )
+                  })}
                 </div>
               </fieldset>
             </>
           )}
 
           {tool === 'stickers' && (
-            <fieldset className="editor-group">
-              <legend>Tap a sticker to add it, then drag it on the strip</legend>
-              <div className="editor-stickers">
-                {STICKERS.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className="editor-sticker"
-                    aria-label={`Add sticker ${s}`}
-                    onClick={() => addItem({ kind: 'sticker', value: s, size: 0.16, font: '', color: '' })}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          )}
-
-          {tool === 'text' && (
-            <fieldset className="editor-group">
-              <legend>Add text, then drag it on the strip</legend>
-              <input
-                className="editor-input"
-                type="text"
-                value={textValue}
-                maxLength={30}
-                placeholder="Type something"
-                aria-label="Text to add"
-                onChange={(e) => setTextValue(e.target.value)}
-              />
-              <div className="editor-chips">
-                {FONTS.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    className={`booth-opt${textFont === f.id ? ' is-on' : ''}`}
-                    style={{ fontFamily: f.css }}
-                    aria-pressed={textFont === f.id}
-                    onClick={() => setTextFont(f.id)}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-              <div className="editor-colors" role="group" aria-label="Text color">
-                {DOODLE_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className={`editor-color${textColor === c ? ' is-on' : ''}`}
-                    style={{ background: c }}
-                    aria-label={`Color ${c}`}
-                    aria-pressed={textColor === c}
-                    onClick={() => setTextColor(c)}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                className="booth-secondary"
-                disabled={!textValue.trim()}
-                onClick={() => {
-                  addItem({ kind: 'text', value: textValue.trim(), size: 0.09, font: textFont, color: textColor })
-                  setTextValue('')
-                }}
-              >
-                Add text
-              </button>
-            </fieldset>
-          )}
-
-          {tool === 'draw' && (
-            <fieldset className="editor-group">
-              <legend>Draw on the strip with your finger or mouse</legend>
-              <div className="editor-colors" role="group" aria-label="Brush color">
-                {DOODLE_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className={`editor-color${brushColor === c ? ' is-on' : ''}`}
-                    style={{ background: c }}
-                    aria-label={`Color ${c}`}
-                    aria-pressed={brushColor === c}
-                    onClick={() => setBrushColor(c)}
-                  />
-                ))}
-              </div>
-              <div className="editor-chips">
-                {BRUSH_SIZES.map((b) => (
-                  <button
-                    key={b.label}
-                    type="button"
-                    className={`booth-opt${brushSize === b.size ? ' is-on' : ''}`}
-                    aria-pressed={brushSize === b.size}
-                    onClick={() => setBrushSize(b.size)}
-                  >
-                    {b.label}
-                  </button>
-                ))}
-              </div>
-              <div className="editor-chips">
-                <button
-                  type="button"
-                  className="booth-secondary"
-                  disabled={design.strokes.length === 0}
-                  onClick={() => onDesign((d) => ({ ...d, strokes: d.strokes.slice(0, -1) }))}
-                >
-                  Undo
-                </button>
-                <button
-                  type="button"
-                  className="booth-secondary"
-                  disabled={design.strokes.length === 0}
-                  onClick={() => onDesign((d) => ({ ...d, strokes: [] }))}
-                >
-                  Clear drawing
-                </button>
-              </div>
-            </fieldset>
-          )}
-
-          {tool === 'details' && (
             <>
               <fieldset className="editor-group">
-                <legend>Front of the strip</legend>
-                <input
-                  className="editor-input"
-                  type="text"
-                  value={design.caption}
-                  maxLength={MAX_CAPTION}
-                  placeholder="Caption (optional)"
-                  aria-label="Caption"
-                  onChange={(e) => onDesign((d) => ({ ...d, caption: e.target.value }))}
-                />
-                <label className="booth-toggle">
-                  <input
-                    type="checkbox"
-                    checked={design.showDate}
-                    onChange={(e) => onDesign((d) => ({ ...d, showDate: e.target.checked }))}
-                  />
-                  Show today's date
-                </label>
+                <legend>Start from a look</legend>
+                <div className="editor-presets">
+                  {PRESETS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="editor-preset"
+                      style={{ ['--preset-color' as string]: p.swatch }}
+                      aria-label={`Use the ${p.label} look`}
+                      onClick={() => applyPreset(p)}
+                    >
+                      <span className="editor-preset-art" aria-hidden="true" />
+                      <span className="editor-preset-label">{p.label}</span>
+                    </button>
+                  ))}
+                </div>
               </fieldset>
 
               <fieldset className="editor-group">
-                <legend>Back of the strip</legend>
-                <textarea
-                  className="editor-input"
-                  rows={3}
-                  maxLength={500}
-                  value={design.backNote}
-                  placeholder="A note for your future self (optional)"
-                  aria-label="Back of the strip note"
-                  onChange={(e) => onDesign((d) => ({ ...d, backNote: e.target.value }))}
-                />
-                <input
-                  className="editor-input"
-                  type="text"
-                  maxLength={120}
-                  value={design.backSong}
-                  placeholder="Song of the day (optional)"
-                  aria-label="Song of the day"
-                  onChange={(e) => onDesign((d) => ({ ...d, backSong: e.target.value }))}
-                />
-                <input
-                  className="editor-input"
-                  type="text"
-                  maxLength={120}
-                  value={design.backPlace}
-                  placeholder="Where were you? (optional)"
-                  aria-label="Place"
-                  onChange={(e) => onDesign((d) => ({ ...d, backPlace: e.target.value }))}
-                />
-              </fieldset>
-
-              <fieldset className="editor-group">
-                <legend>Time capsule</legend>
-                <label className="booth-toggle">
-                  <input
-                    type="checkbox"
-                    checked={design.unlockDate !== ''}
-                    onChange={(e) => onDesign((d) => ({ ...d, unlockDate: e.target.checked ? tomorrow : '' }))}
-                  />
-                  Lock this strip until a future date
-                </label>
-                {design.unlockDate !== '' && (
-                  <>
-                    <input
-                      className="editor-input"
-                      type="date"
-                      min={tomorrow}
-                      value={design.unlockDate}
-                      aria-label="Unlock date"
-                      onChange={(e) => onDesign((d) => ({ ...d, unlockDate: e.target.value }))}
-                    />
-                    <p className="editor-hint">
-                      Once saved, the strip stays hidden, even from you, until that day. You will not be able to
-                      peek or share it early.
-                    </p>
-                  </>
-                )}
+                <legend>Keki</legend>
+                <div className="editor-stickers">
+                  {KEKI_STICKERS.map((s) => (
+                    <button
+                      key={s.src}
+                      type="button"
+                      className="editor-sticker"
+                      aria-label={`Add ${s.label} sticker`}
+                      onClick={() => addItem({ kind: 'image', value: s.src, size: 0.22, font: '', color: '' })}
+                    >
+                      <img className="editor-sticker-img" src={s.src} alt="" />
+                    </button>
+                  ))}
+                </div>
               </fieldset>
             </>
           )}
+
         </div>
 
         {selected && canMove && (

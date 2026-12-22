@@ -1,2 +1,5 @@
 node_modules
 .env
+
+# Gallery pictures waiting for review: private, never commit them
+gallery-review/

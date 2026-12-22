@@ -1,0 +1,101 @@
+{
+  "name": "Keki Signature Expressions",
+  "stickers": [
+    {
+      "id": "keki-happy",
+      "name": "Happy",
+      "category": "Keki Expressions",
+      "src": "stickers/keki-happy.webp",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "keki-wink",
+      "name": "Wink",
+      "category": "Keki Expressions",
+      "src": "stickers/keki-wink.webp",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "keki-laughing",
+      "name": "Laughing",
+      "category": "Keki Expressions",
+      "src": "stickers/keki-laughing.webp",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "keki-in-love",
+      "name": "In Love",
+      "category": "Keki Expressions",
+      "src": "stickers/keki-in-love.webp",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "keki-shy",
+      "name": "Shy",
+      "category": "Keki Expressions",
+      "src": "stickers/keki-shy.webp",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "keki-surprised",
+      "name": "Surprised",
+      "category": "Keki Expressions",
+      "src": "stickers/keki-surprised.webp",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "keki-sleepy",
+      "name": "Sleepy",
+      "category": "Keki Expressions",
+      "src": "stickers/keki-sleepy.webp",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "keki-playful",
+      "name": "Playful",
+      "category": "Keki Expressions",
+      "src": "stickers/keki-playful.webp",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "keki-crying",
+      "name": "Crying",
+      "category": "Keki Expressions",
+      "src": "stickers/keki-crying.webp",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "keki-grumpy",
+      "name": "Grumpy",
+      "category": "Keki Expressions",
+      "src": "stickers/keki-grumpy.webp",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "keki-cool",
+      "name": "Cool",
+      "category": "Keki Expressions",
+      "src": "stickers/keki-cool.webp",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "keki-kiss",
+      "name": "Kiss",
+      "category": "Keki Expressions",
+      "src": "stickers/keki-kiss.webp",
+      "width": 384,
+      "height": 384
+    }
+  ]
+}

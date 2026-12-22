@@ -5,14 +5,19 @@ import { useAuth } from '../../features/auth/authContext'
 import {
   DELAY_OPTIONS,
   POSES,
-  SHOT_COUNTS,
   boothReducer,
   initialBoothState,
 } from '../../features/booth/boothMachine'
 import { captureFrame } from '../../features/booth/captureFrame'
 import { flash, playShutter } from '../../features/booth/feedback'
 import { useCamera, type CameraStatus } from '../../features/booth/useCamera'
-import { defaultDesign, type StripDesign } from '../../features/strip/design'
+import {
+  defaultDesign,
+  picksFor,
+  shotsFor,
+  type StripDesign,
+} from '../../features/strip/design'
+import { PHOTO_LAYOUTS, photoLayoutById, type LayoutCategory, type PhotoLayoutId } from '../../features/strip/layouts'
 import EditorStep from '../../features/strip/EditorStep'
 import FinishStep from '../../features/strip/FinishStep'
 import PickStep from '../../features/strip/PickStep'
@@ -28,17 +33,78 @@ const CAMERA_MESSAGES: Record<Exclude<CameraStatus, 'starting' | 'ready'>, strin
   error: 'The camera could not start. Reload the page to try again.',
 }
 
+// Mascots on the capture screen. Drop a new file in public/images and change the name here.
+const HERO_MASCOT = '/images/Booth_Photographer_Keki_Animated (2).webp'
+const START_MASCOT = '/images/Booth_Photographer_Keki_Animated (1).webp'
+const KEEPSAKE_MASCOT = '/images/Choose_Frame_Keki_Animated.webp'
+
+// Filter tabs on the layout picker. Double photo is landscape-shaped, so it shows under Landscape.
+const LAYOUT_TABS: { id: LayoutCategory | 'all'; label: string }[] = [
+  { id: 'all', label: 'All layouts' },
+  { id: 'strip', label: 'Photo strips' },
+  { id: 'portrait', label: 'Portrait' },
+  { id: 'landscape', label: 'Landscape' },
+  { id: 'collage', label: 'Collage' },
+]
+
+// How many shots the booth takes for a layout: its photos plus the spare ones
+const shotsForLayout = (id: PhotoLayoutId) => shotsFor(photoLayoutById(id)?.photos ?? 4)
+
 type Step = 'capture' | 'edit' | 'finish'
+
+function MirrorIcon() {
+  return (
+    <svg className="booth-mirror-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3v18" strokeDasharray="2 3" />
+      <path d="M9 7 3.5 17H9z" />
+      <path d="M15 7l5.5 10H15z" />
+    </svg>
+  )
+}
+
+function CameraIcon() {
+  return (
+    <svg className="booth-start-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.2-2h5.6L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
+      <circle cx="12" cy="13" r="3.6" />
+    </svg>
+  )
+}
+
+// Progress across the top: Layout, Capture, Select, Edit
+const STEP_LABELS = ['Layout', 'Capture', 'Select', 'Edit'] as const
+
+function BoothSteps({ current }: { current: number }) {
+  return (
+    <ol className="booth-steps" aria-label="Progress">
+      {STEP_LABELS.map((label, i) => (
+        <li
+          key={label}
+          className={`booth-step${i < current ? ' is-done' : ''}${i === current ? ' is-now' : ''}`}
+          aria-current={i === current ? 'step' : undefined}
+        >
+          <span className="booth-step-dot" aria-hidden="true" />
+          <span className="booth-step-label">{label}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
 
 export default function BoothPage() {
   const { status: authStatus } = useAuth()
   const navigate = useNavigate()
-  const { videoRef, status: camera } = useCamera()
+  // Coming back from login: the whole unsaved strip is restored from the session (D20)
+  const [restored] = useState(peekSession)
+  // The layout is picked first, and the camera only starts after that
+  const [layoutChosen, setLayoutChosen] = useState(restored !== null)
+  const [pendingLayout, setPendingLayout] = useState<PhotoLayoutId>('4-photo-strip')
+  const [layoutTab, setLayoutTab] = useState<LayoutCategory | 'all'>('all')
+  const { videoRef, status: camera } = useCamera(layoutChosen)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const flashRef = useRef<HTMLDivElement>(null)
   const [soundOn, setSoundOn] = useState(true)
-  // Coming back from login: the whole unsaved strip is restored from the session (D20)
-  const [restored] = useState(peekSession)
+  const [mirror, setMirror] = useState(true)
   const [state, dispatch] = useReducer(boothReducer, restored, (session) =>
     session
       ? { ...initialBoothState, phase: 'review' as const, shots: session.shots, total: session.shots.length }
@@ -48,12 +114,21 @@ export default function BoothPage() {
   const [step, setStep] = useState<Step>(restored ? 'finish' : 'capture')
   const [picked, setPicked] = useState<number[]>(restored?.picked ?? [])
   const [design, setDesign] = useState<StripDesign>(restored ? { ...defaultDesign, ...restored.design } : defaultDesign)
+  const pickCount = picksFor(design.layout)
+
+  // Continue on the picker: save the layout and set how many shots the booth takes
+  const chooseLayout = () => {
+    setDesign((d) => ({ ...d, layout: pendingLayout }))
+    dispatch({ type: 'setTotal', total: shotsForLayout(pendingLayout) })
+    setLayoutChosen(true)
+  }
 
   const cameraReady = camera === 'ready'
   const isCountdown = state.phase === 'countdown'
   const isReview = state.phase === 'review'
   const isPicking = step === 'capture' && isReview
   const showStage = step === 'capture' && !isReview
+  const showPicker = showStage && !layoutChosen
 
   const { images, ready: imagesReady } = useImages(
     step === 'capture' ? [] : picked.map((i) => state.shots[i]).filter(Boolean),
@@ -73,11 +148,11 @@ export default function BoothPage() {
     const video = videoRef.current
     const canvas = canvasRef.current
     if (!video || !canvas) return
-    const frame = captureFrame(video, canvas)
+    const frame = captureFrame(video, canvas, mirror)
     flash(flashRef.current)
     if (soundOn) playShutter()
     dispatch({ type: 'shot', dataUrl: frame.dataUrl, good: frame.good })
-  }, [state.phase, state.count, videoRef, soundOn])
+  }, [state.phase, state.count, videoRef, soundOn, mirror])
 
   // Login is only needed to save, download, or share. Hold everything, sign in, then come back here.
   const requireLogin = () => {
@@ -95,6 +170,9 @@ export default function BoothPage() {
   }
 
   const posePrompt = POSES[state.shots.length % POSES.length]
+  const cameraLabel = camera === 'ready' ? 'Camera ready' : camera === 'starting' ? 'Starting camera...' : 'Camera unavailable'
+  const cameraTone = camera === 'ready' ? 'ok' : camera === 'starting' ? 'wait' : 'bad'
+  const currentShot = state.replaceIndex ?? state.shots.length
 
   return (
     <div className="booth">
@@ -103,131 +181,285 @@ export default function BoothPage() {
           <span className="booth-brand-mark">kike.</span>
           <span className="booth-brand-sub">photobooth</span>
         </a>
+        <span className="booth-header-rule" aria-hidden="true" />
         <a className="booth-back" href="/">← Back to home</a>
         <AccountMenu />
       </header>
 
-      <main className={`booth-main${step === 'capture' ? '' : ' is-wide'}`}>
+      <main className={`booth-main${showStage ? '' : ' is-wide'}`}>
+        <BoothSteps current={showPicker ? 0 : isPicking ? 2 : step === 'capture' ? 1 : 3} />
+
         {/* Nananatili sa DOM ang camera kahit nakatago sa review, para hindi mawala ang stream */}
-        <section className="booth-stage" aria-label="Camera" hidden={!showStage}>
-          <video
-            ref={videoRef}
-            className={`booth-video${cameraReady ? ' is-ready' : ''}`}
-            playsInline
-            muted
-            autoPlay
-          />
-
-          {cameraReady && (
-            <svg className="booth-guide" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true">
-              <g fill="none" stroke="rgba(255, 255, 255, 0.8)" strokeWidth="0.5" strokeDasharray="2 1.5">
-                <ellipse cx="36" cy="30" rx="10" ry="13" />
-                <ellipse cx="64" cy="30" rx="10" ry="13" />
-                <path d="M16 75 Q 36 48 50 50 Q 64 48 84 75" />
-              </g>
-            </svg>
-          )}
-
-          <div ref={flashRef} className="booth-flash" aria-hidden="true" />
-
-          {!cameraReady && (
-            <p className="booth-camera-msg" role="status">
-              {camera === 'starting' ? 'Starting camera...' : CAMERA_MESSAGES[camera]}
-            </p>
-          )}
-
-          {cameraReady && isCountdown && (
-            <div className="booth-countdown" aria-live="assertive">
-              <span className="booth-count">{state.count > 0 ? state.count : 'Smile!'}</span>
-              {state.poseOn && (
-                <span className="booth-pose">
-                  {state.replaceIndex !== null
-                    ? `Retaking shot ${state.replaceIndex + 1}`
-                    : `Shot ${state.shots.length + 1} of ${state.total}: ${posePrompt}`}
-                </span>
-              )}
+        {showPicker && (
+          <section className="keepsake" aria-label="Choose a layout">
+            <div className="keepsake-hero">
+              <img className="keepsake-mascot" src={KEEPSAKE_MASCOT} alt="" width={560} height={460} />
+              <div>
+                <h1 className="keepsake-title">
+                  Choose your <em>little keepsake.</em>
+                </h1>
+                <p className="keepsake-sub">Pick the layout that feels like you.</p>
+              </div>
             </div>
-          )}
-        </section>
 
-        {state.phase === 'idle' && (
-          <section className="booth-setup" aria-label="Booth settings">
-            <p className="booth-lead">
-              Pick your settings, then press Start. Everything stays in this browser. You only sign in when you save, download, or share.
-            </p>
-
-            <fieldset className="booth-options">
-              <legend>Number of shots</legend>
-              {SHOT_COUNTS.map((n) => (
+            <div className="keepsake-tabs">
+              {LAYOUT_TABS.map((t) => (
                 <button
-                  key={n}
+                  key={t.id}
                   type="button"
-                  className={`booth-opt${state.total === n ? ' is-on' : ''}`}
-                  aria-pressed={state.total === n}
-                  onClick={() => dispatch({ type: 'setTotal', total: n })}
+                  className={`booth-chip${layoutTab === t.id ? ' is-on' : ''}`}
+                  aria-pressed={layoutTab === t.id}
+                  onClick={() => setLayoutTab(t.id)}
                 >
-                  {n}
+                  {t.label}
                 </button>
               ))}
-            </fieldset>
+            </div>
 
-            <fieldset className="booth-options">
-              <legend>Countdown</legend>
-              {DELAY_OPTIONS.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  className={`booth-opt${state.delay === d ? ' is-on' : ''}`}
-                  aria-pressed={state.delay === d}
-                  onClick={() => dispatch({ type: 'setDelay', delay: d })}
-                >
-                  {d}s
-                </button>
-              ))}
-            </fieldset>
+            <ul className="keepsake-grid">
+              {PHOTO_LAYOUTS.filter((l) => layoutTab === 'all' || l.category === layoutTab).map((l) => {
+                const on = pendingLayout === l.id
+                return (
+                  <li key={l.id}>
+                    <button
+                      type="button"
+                      className={`keepsake-card${on ? ' is-on' : ''}`}
+                      aria-pressed={on}
+                      onClick={() => setPendingLayout(l.id)}
+                    >
+                      <span className="keepsake-preview">
+                        <img src={l.poster} alt="" loading="lazy" />
+                      </span>
+                      <span className="keepsake-name">
+                        <span className="keepsake-radio" aria-hidden="true" />
+                        {l.label}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
 
-            <label className="booth-toggle">
-              <input type="checkbox" checked={state.poseOn} onChange={() => dispatch({ type: 'togglePose' })} />
-              Show pose prompts
-            </label>
-
-            <label className="booth-toggle">
-              <input type="checkbox" checked={soundOn} onChange={() => setSoundOn((on) => !on)} />
-              Shutter sound
-            </label>
-
-            <button
-              className="btn btn-primary booth-start"
-              type="button"
-              onClick={() => dispatch({ type: 'start' })}
-              disabled={!cameraReady}
-            >
-              Start
-            </button>
+            <div className="keepsake-bar">
+              <p className="keepsake-selected">{photoLayoutById(pendingLayout)?.label} selected</p>
+              <button className="btn btn-primary" type="button" onClick={chooseLayout}>
+                Continue to photobooth <span className="btn-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
           </section>
         )}
 
-        {isCountdown && (
-          <div className="booth-actions">
-            <button
-              className="booth-secondary"
-              type="button"
-              onClick={() => dispatch({ type: state.replaceIndex !== null ? 'cancelRetake' : 'retakeAll' })}
-            >
-              Cancel
-            </button>
+        <div className="booth-capture" hidden={!showStage || !layoutChosen}>
+          <div className="booth-hero">
+            <img className="booth-hero-mascot" src={HERO_MASCOT} alt="" width={480} height={480} />
+            <div className="booth-hero-text">
+              <h1 className="booth-hero-title">
+                Ready, set, <em>smile.</em>
+              </h1>
+              <p className="booth-hero-sub">
+                {isCountdown ? 'Make your next little moment count.' : 'Set up your shots and capture the little moments.'}
+              </p>
+            </div>
           </div>
-        )}
 
-        {state.notice && (
-          <p className="booth-notice" role="status">
-            {state.notice}
-          </p>
-        )}
+          <div className="booth-grid">
+            <section className="booth-card booth-camera" aria-label="Camera">
+              <div className="booth-camera-bar">
+                <p className={`booth-status is-${cameraTone}`}>
+                  <span className="booth-status-dot" aria-hidden="true" />
+                  {cameraLabel}
+                </p>
+                <label className="booth-mirror">
+                  <MirrorIcon />
+                  <span>Mirror</span>
+                  <input
+                    className="booth-switch"
+                    type="checkbox"
+                    role="switch"
+                    checked={mirror}
+                    disabled={isCountdown}
+                    onChange={() => setMirror((on) => !on)}
+                  />
+                </label>
+              </div>
+
+              <div className="booth-stage">
+                <video
+                  ref={videoRef}
+                  className={`booth-video${cameraReady ? ' is-ready' : ''}${mirror ? ' is-mirrored' : ''}`}
+                  playsInline
+                  muted
+                  autoPlay
+                />
+
+                {cameraReady && (
+                  <>
+                    <span className="booth-corner is-tl" aria-hidden="true" />
+                    <span className="booth-corner is-tr" aria-hidden="true" />
+                    <span className="booth-corner is-bl" aria-hidden="true" />
+                    <span className="booth-corner is-br" aria-hidden="true" />
+                  </>
+                )}
+
+                <div ref={flashRef} className="booth-flash" aria-hidden="true" />
+
+                {!cameraReady && (
+                  <p className="booth-camera-msg" role="status">
+                    {camera === 'starting' ? 'Starting camera...' : CAMERA_MESSAGES[camera]}
+                  </p>
+                )}
+
+                {cameraReady && isCountdown && (
+                  <div className="booth-countdown" aria-live="assertive">
+                    <span className="booth-count-disc">
+                      <span className="booth-count">{state.count > 0 ? state.count : 'Smile!'}</span>
+                    </span>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {state.phase === 'idle' && (
+              <section className="booth-card booth-side" aria-label="Booth settings">
+                <h2 className="booth-card-title">Your session</h2>
+
+                <div className="booth-layout-note">
+                  <p>
+                    <strong>{photoLayoutById(design.layout)?.label ?? 'Layout'}</strong>
+                    {' · '}takes {shotsFor(pickCount)} shots, you pick the best {pickCount}.
+                  </p>
+                  <button className="booth-link" type="button" onClick={() => setLayoutChosen(false)}>
+                    Change layout
+                  </button>
+                </div>
+
+                <fieldset className="booth-field">
+                  <legend>Countdown</legend>
+                  <div className="booth-chips">
+                    {DELAY_OPTIONS.map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        className={`booth-chip${state.delay === d ? ' is-on' : ''}`}
+                        aria-pressed={state.delay === d}
+                        onClick={() => dispatch({ type: 'setDelay', delay: d })}
+                      >
+                        {d}s
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <div className="booth-rows">
+                  <label className="booth-row">
+                    <span>Shutter sound</span>
+                    <input
+                      className="booth-switch"
+                      type="checkbox"
+                      role="switch"
+                      checked={soundOn}
+                      onChange={() => setSoundOn((on) => !on)}
+                    />
+                  </label>
+                </div>
+
+                <div className="booth-start-row">
+                  <button
+                    className="booth-start"
+                    type="button"
+                    onClick={() => dispatch({ type: 'start' })}
+                    disabled={!cameraReady}
+                  >
+                    <CameraIcon />
+                    Start photobooth
+                  </button>
+                  <img className="booth-start-mascot" src={START_MASCOT} alt="" width={480} height={480} />
+                </div>
+
+                {authStatus === 'signed-out' && (
+                  <p className="booth-note">
+                    <a className="booth-note-link" href="/login?next=%2Fbooth">
+                      Sign in
+                    </a>{' '}
+                    when you're ready to save, download, or share.
+                  </p>
+                )}
+                {authStatus === 'signed-in' && (
+                  <p className="booth-note">You're signed in. Save, download, or share when your strip is ready.</p>
+                )}
+              </section>
+            )}
+
+            {isCountdown && (
+              <section className="booth-card booth-side booth-progress" aria-label="Your session">
+                <h2 className="booth-card-title">Your session</h2>
+                <p className="booth-progress-shot">
+                  {state.replaceIndex !== null
+                    ? `Retaking shot ${state.replaceIndex + 1}`
+                    : `Shot ${state.shots.length + 1} of ${state.total}`}
+                </p>
+
+                <div className="booth-bar" role="img" aria-label={`${state.shots.length} of ${state.total} shots taken`}>
+                  {Array.from({ length: state.total }, (_, i) => (
+                    <span
+                      key={i}
+                      className={`booth-bar-seg${i < state.shots.length ? ' is-done' : i === currentShot ? ' is-now' : ''}`}
+                    />
+                  ))}
+                </div>
+
+                <ul className="booth-tiles">
+                  {Array.from({ length: state.total }, (_, i) => {
+                    const shot = state.shots[i]
+                    if (shot) {
+                      return (
+                        <li key={i} className="booth-tile is-taken">
+                          <img src={shot} alt={`Shot ${i + 1}`} />
+                        </li>
+                      )
+                    }
+                    if (i === currentShot) {
+                      return (
+                        <li key={i} className="booth-tile is-next" aria-hidden="true">
+                          <CameraIcon />
+                        </li>
+                      )
+                    }
+                    return <li key={i} className="booth-tile is-empty" aria-hidden="true" />
+                  })}
+                </ul>
+
+                {state.notice && (
+                  <p className="booth-notice" role="status">
+                    {state.notice}
+                  </p>
+                )}
+
+                <div className="booth-pose-card">
+                  <img className="booth-pose-mascot" src={START_MASCOT} alt="" width={480} height={480} />
+                  <div>
+                    <p className="booth-pose-name">{posePrompt}</p>
+                    <p className="booth-pose-hint">Relax and let the moment happen.</p>
+                  </div>
+                </div>
+
+                <button
+                  className="booth-secondary booth-cancel"
+                  type="button"
+                  onClick={() => dispatch({ type: state.replaceIndex !== null ? 'cancelRetake' : 'retakeAll' })}
+                >
+                  Cancel session
+                </button>
+              </section>
+            )}
+          </div>
+        </div>
 
         {isPicking && (
           <PickStep
             shots={state.shots}
+            required={pickCount}
+            layout={photoLayoutById(design.layout)}
             picked={picked}
             onChange={setPicked}
             onRetakeOne={(index) => dispatch({ type: 'retakeOne', index })}

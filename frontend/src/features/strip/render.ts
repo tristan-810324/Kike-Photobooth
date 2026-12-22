@@ -1,7 +1,18 @@
 // Draws a strip onto a canvas. The editor preview and the saved image both use this one function,
 // so what you see is exactly what you get.
 
-import { fontById, frameById, type FilterId, type LayoutId, type StripDesign } from './design'
+import {
+  KEKI_STICKERS,
+  fontById,
+  frameById,
+  isPhotoLayout,
+  type FilterId,
+  type FrameArt,
+  type FrameDef,
+  type LayoutId,
+  type StripDesign,
+} from './design'
+import { photoLayoutById, type PhotoLayout } from './layouts'
 
 interface Cell {
   x: number
@@ -18,12 +29,40 @@ interface Geometry {
   footerY: number // top of the caption area
   footerH: number
   card: boolean // polaroid cards
+  overlay?: FrameArt // artwork frame, drawn over the photos
 }
 
 const M = 40 // outer margin
 const GAP = 20
 
-export function geometry(layout: LayoutId, n: number): Geometry {
+// The new layouts: slots are fractions of the paper, so the paper is scaled to a ~1000px long side.
+// The caption and date go in a footer under the paper.
+function photoGeometry(layout: PhotoLayout): Geometry {
+  const k = 1000 / Math.max(layout.paper.width, layout.paper.height)
+  const w = Math.round(layout.paper.width * k)
+  const h = Math.round(layout.paper.height * k)
+  const footerH = Math.max(96, Math.round(h * 0.12))
+  const cells = layout.slots.map((s) => ({ x: s.x * w, y: s.y * h, w: s.width * w, h: s.height * h, rotate: 0 }))
+  return { width: w, height: h + footerH, cells, footerY: h, footerH, card: false }
+}
+
+// Artwork frames keep the shape of their art, so the strip is as long as the art is
+const ART_HEIGHT = 1000
+function artGeometry(art: FrameArt): Geometry {
+  const h = ART_HEIGHT
+  const w = Math.round(art.aspect * h)
+  const footerH = Math.max(96, Math.round(h * 0.12))
+  const cells = art.slots.map(([x, y, sw, sh]) => ({ x: x * w, y: y * h, w: sw * w, h: sh * h, rotate: 0 }))
+  return { width: w, height: h + footerH, cells, footerY: h, footerH, card: false, overlay: art }
+}
+
+export function geometry(layout: LayoutId, n: number, frameId = 'classic-cream'): Geometry {
+  const frame = frameById(frameId)
+  if (frame.art && frame.art.layout === layout) return artGeometry(frame.art)
+
+  const photo = isPhotoLayout(layout) ? photoLayoutById(layout) : undefined
+  if (photo) return photoGeometry(photo)
+
   const count = Math.max(1, Math.min(4, n))
   const tilt = (i: number) => ((i % 2 === 0 ? -1.6 : 1.6) * Math.PI) / 180
 
@@ -78,9 +117,34 @@ export function geometry(layout: LayoutId, n: number): Geometry {
   return { width: M * 2 + w, height: M + gridH + footerH, cells, footerY: M + gridH, footerH, card: false }
 }
 
-export const stripSize = (layout: LayoutId, n: number) => {
-  const g = geometry(layout, n)
+export const stripSize = (layout: LayoutId, n: number, frameId?: string) => {
+  const g = geometry(layout, n, frameId)
   return { width: g.width, height: g.height }
+}
+
+// Artwork frames are loaded once, then kept. renderStrip draws them only once they are here.
+const artCache = new Map<string, HTMLImageElement>()
+
+export function loadFrameArt(frame: FrameDef): Promise<void> {
+  const art = frame.art
+  if (!art || artCache.has(art.src)) return Promise.resolve()
+  return loadImage(art.src).then((img) => {
+    artCache.set(art.src, img)
+  })
+}
+
+// Keki sticker images work the same way: loaded once, drawn once they are here.
+const stickerCache = new Map<string, HTMLImageElement>()
+
+export function loadKekiStickers(): Promise<void> {
+  const missing = KEKI_STICKERS.filter((s) => !stickerCache.has(s.src))
+  return Promise.all(
+    missing.map((s) =>
+      loadImage(s.src).then((img) => {
+        stickerCache.set(s.src, img)
+      }),
+    ),
+  ).then(() => undefined)
 }
 
 // Same random numbers every time, so the grain does not change between preview and final
@@ -131,8 +195,65 @@ function drawCover(ctx: CanvasRenderingContext2D, img: CanvasImageSource, sw: nu
   ctx.drawImage(img, (sw - cw) / 2, (sh - ch) / 2, cw, ch, x, y, w, h)
 }
 
+// A small cluster of petals, placed by hand rather than scattered
+function petalCluster(ctx: CanvasRenderingContext2D, cx: number, cy: number, angles: number[]) {
+  for (const a of angles) {
+    ctx.save()
+    ctx.translate(cx + Math.cos(a) * 9, cy + Math.sin(a) * 9)
+    ctx.rotate(a)
+    ctx.beginPath()
+    ctx.ellipse(0, 0, 8, 4.5, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+}
+
+// Details on the card. Each theme gets one deliberate motif, placed in a corner or along an edge.
+function drawCardDecor(ctx: CanvasRenderingContext2D, frame: FrameDef, x: number, y: number, w: number, h: number) {
+  ctx.save()
+  if (frame.id === 'ribbon-sakura') {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'
+    petalCluster(ctx, x + 26, y + 28, [0.7, 2.0, 3.4])
+    petalCluster(ctx, x + w - 26, y + h - 26, [0.2, 1.3, 2.6])
+  } else if (frame.id === 'ribbon-cream') {
+    // Cream: a gold keyline inside the card, like printed stationery
+    ctx.strokeStyle = 'rgba(190, 140, 60, 0.6)'
+    ctx.lineWidth = 1.2
+    ctx.beginPath()
+    ctx.roundRect(x + 15, y + 15, w - 30, h - 30, 9)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+// Pastel card frames: cream paper around a rounded card, with a fine keyline and one motif per theme
+function drawPastelCard(ctx: CanvasRenderingContext2D, g: Geometry, frame: FrameDef) {
+  // The card fills the whole image, so a saved picture is just the box with nothing around it
+  const w = g.width
+  const h = g.height
+  const grad = ctx.createLinearGradient(0, 0, 0, h)
+  grad.addColorStop(0, frame.bg[0])
+  grad.addColorStop(1, frame.bg[1])
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, w, h)
+
+  // Fine keyline just inside the edge
+  ctx.save()
+  ctx.strokeStyle = frame.ink
+  ctx.globalAlpha = 0.22
+  ctx.lineWidth = 1.2
+  ctx.strokeRect(8, 8, w - 16, h - 16)
+  ctx.restore()
+
+  drawCardDecor(ctx, frame, 0, 0, w, h)
+}
+
 function drawBackground(ctx: CanvasRenderingContext2D, g: Geometry, frameId: string) {
   const frame = frameById(frameId)
+  if (frame.ribbon) {
+    drawPastelCard(ctx, g, frame)
+    return
+  }
   const grad = ctx.createLinearGradient(0, 0, 0, g.height)
   grad.addColorStop(0, frame.bg[0])
   grad.addColorStop(1, frame.bg[1])
@@ -193,7 +314,7 @@ export function renderStrip(
   options: RenderOptions = {},
 ): { width: number; height: number } {
   const scale = options.scale ?? 1
-  const g = geometry(design.layout, images.length)
+  const g = geometry(design.layout, images.length, design.frameId)
   canvas.width = Math.round(g.width * scale)
   canvas.height = Math.round(g.height * scale)
 
@@ -244,22 +365,45 @@ export function renderStrip(
     ctx.restore()
   })
 
-  // Caption and date
+  // The artwork goes over the photos, and its windows let them show through
+  if (g.overlay) {
+    const art = artCache.get(g.overlay.src)
+    if (art) ctx.drawImage(art, 0, 0, g.width, g.footerY)
+  }
+
+  // Footer, top to bottom: optional caption, the Keki mark as an outlined pill in the middle,
+  // and the date in the bottom-right corner, lined up with the photo edge.
   const caption = design.caption.trim()
   const date = (options.date ?? new Date()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-  ctx.fillStyle = frame.ink
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
   const cx = g.width / 2
-  const mid = g.footerY + g.footerH / 2
+  const top = g.footerY
+  const H = g.footerH
+  ctx.fillStyle = frame.ink
+  ctx.strokeStyle = frame.ink
+  ctx.textBaseline = 'middle'
+  ctx.textAlign = 'center'
+
   if (caption) {
     ctx.font = `italic 600 34px ${fontById('fraunces').css}`
-    ctx.fillText(caption, cx, design.showDate ? mid - 14 : mid, g.width - M * 2)
+    ctx.fillText(caption, cx, top + H * 0.22, g.width - M * 2)
   }
+
+  // Brand pill: outline only, centered
+  const pillY = top + H * (caption ? 0.56 : 0.44)
+  const PILL_H = 42
+  ctx.font = `700 28px ${fontById('fredoka').css}`
+  const pillW = ctx.measureText('Keki').width + 44
+  ctx.lineWidth = 2.5
+  ctx.beginPath()
+  ctx.roundRect(cx - pillW / 2, pillY - PILL_H / 2, pillW, PILL_H, PILL_H / 2)
+  ctx.stroke()
+  ctx.fillText('Keki', cx, pillY + 1)
+
   if (design.showDate) {
-    ctx.font = `600 22px ${fontById('nunito').css}`
+    ctx.textAlign = 'center'
+    ctx.font = `600 18px ${fontById('nunito').css}`
     ctx.globalAlpha = 0.85
-    ctx.fillText(date, cx, caption ? mid + 24 : mid, g.width - M * 2)
+    ctx.fillText(date, cx, top + H - 18)
     ctx.globalAlpha = 1
   }
 
@@ -294,6 +438,13 @@ export function renderStrip(
     if (item.kind === 'sticker') {
       ctx.font = `${px}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`
       ctx.fillText(item.value, 0, 0)
+    } else if (item.kind === 'image') {
+      // size is the width; a sticker that has not loaded yet is skipped and drawn on the next render
+      const img = stickerCache.get(item.value)
+      if (img) {
+        const h = (px * img.naturalHeight) / img.naturalWidth
+        ctx.drawImage(img, -px / 2, -h / 2, px, h)
+      }
     } else {
       ctx.font = `700 ${px}px ${fontById(item.font).css}`
       ctx.fillStyle = item.color

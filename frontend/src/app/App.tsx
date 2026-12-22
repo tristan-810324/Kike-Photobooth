@@ -10,6 +10,7 @@ import ContactPage from "../pages/contact/ContactPage";
 import GalleryPage from "../pages/gallery/GalleryPage";
 import LoginPage from "../pages/login/LoginPage";
 import BoothPage from "../pages/booth/BoothPage";
+import AdminPage from "../pages/admin/AdminPage";
 import MyStripsPage from "../pages/my-strips/MyStripsPage";
 import SharePage from "../pages/share/SharePage";
 import RequireAuth from "../features/auth/RequireAuth";
@@ -142,6 +143,7 @@ export default function App() {
         <Route path="/gallery" element={<GalleryPage />} />
         <Route path="/login" element={<LoginPage onDone={routerNavigate} />} />
         <Route path="/booth" element={<BoothPage />} />
+        <Route path="/admin" element={<AdminPage />} />
         <Route path="/my-strips" element={<RequireAuth><MyStripsPage /></RequireAuth>} />
         <Route path="/s/:token" element={<SharePage />} />
         {/* Anumang ibang path ay home page */}

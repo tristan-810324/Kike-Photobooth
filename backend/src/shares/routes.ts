@@ -1,8 +1,11 @@
 import { Router } from 'express'
 import { pool } from '../db.js'
+import { publicLimiter } from '../rateLimit.js'
 
 // Public: anyone with the link. Only the picture and its size, nothing about who made it (D21).
 export const sharesRouter = Router()
+
+sharesRouter.use(publicLimiter)
 
 const ACTIVE = `
     FROM shares sh JOIN strips s ON s.id = sh.strip_id

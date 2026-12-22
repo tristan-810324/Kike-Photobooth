@@ -49,7 +49,9 @@ const sections = [
     body: [
       "Your strips are private by default. Only you can see them when you are signed in.",
       "If you create a share link, anyone who has the link can see that strip, and only that strip. The link does not show your name or your other strips, and you can turn it off any time.",
-      "We don't share your photos with anyone else.",
+      "We don't sell your photos. A strip is only shown in our public gallery if you choose to send it for feedback and our team approves it.",
+      "Only the picture is shown in the gallery. Your name, email, and account are never shown with it.",
+      "Our team can see the strips waiting for review, with the owner's name and email, so we can check them and follow up if needed.",
     ],
   },
   {
@@ -64,6 +66,7 @@ const sections = [
     ),
     body: [
       "You can allow or block camera access anytime in your browser's site settings.",
+      "Sending a strip to the gallery is always your choice. You can cancel a request or take an approved strip out of the gallery anytime from My strips.",
       "When you delete a strip, it moves to the Trash for 30 days, then it is permanently removed. You can restore it or delete it forever before then.",
     ],
   },

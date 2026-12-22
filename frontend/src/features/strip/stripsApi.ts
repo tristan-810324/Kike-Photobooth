@@ -13,6 +13,7 @@ export interface SavedStrip {
   backPlace: string | null
   unlockAt: string | null
   deletedAt: string | null
+  galleryStatus: 'none' | 'pending' | 'approved' // pending = waiting for review
   createdAt: string
   hasGif: boolean
   locked: boolean
@@ -49,6 +50,25 @@ export const trashStrip = (id: string) => apiRequest<{ ok: true }>(`/api/strips/
 export const restoreStrip = (id: string) => apiRequest<{ ok: true }>(`/api/strips/${id}/restore`, { method: 'POST' })
 export const deleteStripForever = (id: string) =>
   apiRequest<{ ok: true }>(`/api/strips/${id}/permanent`, { method: 'DELETE' })
+
+// Ask to show a saved strip in the gallery (it waits for review), or take it back. Only the picture is ever shown.
+export const setInGallery = (id: string, shared: boolean) =>
+  apiRequest<{ strip: SavedStrip }>(`/api/strips/${id}/gallery`, {
+    method: 'PUT',
+    body: JSON.stringify({ shared }),
+  }).then((r) => r.strip)
+
+export interface GalleryStrip {
+  id: string
+  width: number
+  height: number
+  layout: string
+  frameId: string
+}
+
+export const listGallery = () => apiRequest<{ strips: GalleryStrip[] }>('/api/gallery').then((r) => r.strips)
+
+export const galleryThumbUrl = (id: string) => `/api/gallery/${encodeURIComponent(id)}/thumb`
 
 export const createShare = (id: string) =>
   apiRequest<{ token: string }>(`/api/strips/${id}/share`, { method: 'POST' }).then((r) => r.token)

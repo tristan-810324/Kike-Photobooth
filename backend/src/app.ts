@@ -1,42 +1,51 @@
 import express, { type NextFunction, type Request, type Response } from 'express'
 import cookieParser from 'cookie-parser'
-import { pool } from './db.js'
+import helmet from 'helmet'
+import { config } from './config.js'
 import { authRouter } from './auth/routes.js'
 import { sharesRouter } from './shares/routes.js'
 import { stripsRouter } from './strips/routes.js'
+import { galleryRouter } from './gallery/routes.js'
+import { adminRouter } from './admin/routes.js'
 import { InputError } from './strips/validate.js'
+import { apiLimiter } from './rateLimit.js'
 
 export const app = express()
 
-app.disable('x-powered-by')
-app.use((_req, res, next) => {
-  res.set('X-Content-Type-Options', 'nosniff')
-  next()
-})
+// Behind a hosting platform or reverse proxy, this makes rate limits use the visitor's real IP
+app.set('trust proxy', config.trustProxy)
 
-// The frontend calls /api through the Vite proxy, so no CORS is needed.
+// Security headers for the API responses. The frontend has its own headers (see frontend/vite.config.ts).
+// The API only returns JSON and pictures, so nothing here may load scripts, styles, or frames.
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+    crossOriginResourcePolicy: { policy: 'same-site' },
+  }),
+)
+
+// The frontend calls /api through the Vite proxy (dev) or the same domain (production), so no CORS is needed.
+app.use('/api', apiLimiter)
 app.use(cookieParser())
 
 // Before the 1 MB parser below: saving a strip has its own, larger limit
 app.use('/api/strips', stripsRouter)
 app.use('/api/shares', sharesRouter)
+app.use('/api/gallery', galleryRouter)
 
 app.use(express.json({ limit: '1mb' }))
 
-// Health check (no database needed)
+// After the JSON parser, so the admin login can read its email and password
+app.use('/api/admin', adminRouter)
+
+// Health check for the hosting platform. It does not touch the database, and reveals nothing.
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' })
-})
-
-// Checks the PostgreSQL connection. The cause is only logged, not sent.
-app.get('/api/db-test', async (_req, res) => {
-  try {
-    const result = await pool.query<{ now: Date }>('SELECT NOW() AS now')
-    res.json({ connected: true, now: result.rows[0].now })
-  } catch (err) {
-    console.error(err)
-    res.status(500).json({ connected: false })
-  }
 })
 
 app.use('/api/auth', authRouter)
@@ -45,7 +54,7 @@ app.use((_req, res) => {
   res.status(404).json({ error: 'Not found' })
 })
 
-// Last stop for errors. Users get a plain message; details are only logged.
+// Last stop for errors. Users get a plain message; details are only logged on the server.
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof InputError) {
     res.status(err.status).json({ error: err.message })

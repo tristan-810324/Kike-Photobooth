@@ -2,7 +2,11 @@
 
 export const MAX_STRIP_BYTES = 5 * 1024 * 1024
 const MAX_THUMB_BYTES = 200 * 1024
-const LAYOUTS = new Set(['vertical', 'horizontal', 'grid', 'polaroid'])
+// Current layouts, plus the four old ones so strips saved before the layout picker still pass
+const LAYOUTS = new Set([
+  '3-photo-strip', '4-photo-strip', '6-photo-grid', 'portrait', 'double-photo', 'triple-collage', '4-photo-grid', 'landscape',
+  'vertical', 'horizontal', 'grid', 'polaroid',
+])
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
 
@@ -96,7 +100,7 @@ export function parseNewStrip(body: unknown, now = new Date()): NewStrip {
     gif,
     width: integer(b.width, 'width', 1, 5000),
     height: integer(b.height, 'height', 1, 5000),
-    photoCount: integer(b.photoCount, 'photo count', 1, 4),
+    photoCount: integer(b.photoCount, 'photo count', 1, 6),
     layout: b.layout,
     frameId: b.frameId,
     caption: text(b.caption, 'caption', 80),

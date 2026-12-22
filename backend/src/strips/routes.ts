@@ -2,11 +2,21 @@ import { randomBytes } from 'node:crypto'
 import express, { Router, type Response } from 'express'
 import { pool } from '../db.js'
 import { requireAuth, type AuthLocals } from '../auth/middleware.js'
-import { InputError, isUuid, parseNewStrip } from './validate.js'
+import { saveLimiter } from '../rateLimit.js'
+import { InputError, isUuid, MAX_STRIP_BYTES, parseNewStrip, type NewStrip } from './validate.js'
+import { checkGif, cleanJpeg } from './images.js'
 
 export const stripsRouter = Router()
 
 export const MAX_STRIPS = 200
+// Total picture storage per user, Trash included. Stops one account from filling the database.
+export const MAX_USER_BYTES = 250 * 1024 * 1024
+
+export function overStorageLimit(usedBytes: number, addingBytes: number, limit = MAX_USER_BYTES): boolean {
+  return usedBytes + addingBytes > limit
+}
+
+const pictureBytes = (strip: NewStrip) => strip.image.length + strip.thumb.length + (strip.gif?.length ?? 0)
 
 interface StripRow {
   id: string
@@ -25,6 +35,7 @@ interface StripRow {
   has_gif: boolean
   locked: boolean
   share_token: string | null
+  gallery_status: 'none' | 'pending' | 'approved'
 }
 
 // The database clock decides whether a time capsule is locked, never the device.
@@ -33,6 +44,9 @@ const SELECT_STRIP = `
          s.back_note, s.back_song, s.back_place, s.unlock_at, s.deleted_at, s.created_at,
          s.gif IS NOT NULL AS has_gif,
          COALESCE(s.unlock_at > now(), false) AS locked,
+         CASE WHEN s.gallery_approved_at IS NOT NULL THEN 'approved'
+              WHEN s.gallery_at IS NOT NULL THEN 'pending'
+              ELSE 'none' END AS gallery_status,
          sh.token AS share_token
     FROM strips s
     LEFT JOIN shares sh ON sh.strip_id = s.id AND sh.revoked_at IS NULL`
@@ -56,6 +70,7 @@ function toPublic(row: StripRow) {
     hasGif: row.has_gif && !row.locked,
     locked: row.locked,
     shareToken: row.share_token,
+    galleryStatus: row.gallery_status,
   }
 }
 
@@ -75,15 +90,26 @@ stripsRouter.param('id', (_req, res, next, id) => {
 })
 
 // 5 MB of binary is about 6.7 MB as base64
-stripsRouter.post('/', express.json({ limit: '7500kb' }), async (req, res) => {
+stripsRouter.post('/', saveLimiter, express.json({ limit: '7500kb' }), async (req, res) => {
   const { userId } = res.locals as AuthLocals
-  const strip = parseNewStrip(req.body)
+  const parsed = parseNewStrip(req.body)
+
+  // Check and clean the pictures before anything is written. Only real images reach the database.
+  const [image, thumb] = await Promise.all([
+    cleanJpeg(parsed.image, 'strip image'),
+    cleanJpeg(parsed.thumb, 'thumbnail'),
+  ])
+  if (parsed.gif) await checkGif(parsed.gif)
+  const strip: NewStrip = { ...parsed, image, thumb }
+  if (pictureBytes(strip) > MAX_STRIP_BYTES) {
+    throw new InputError('This strip is larger than the 5 MB limit.', 413)
+  }
 
   const client = await pool.connect()
   let id: string
   try {
     await client.query('BEGIN')
-    // Lock the user row so two saves at once can't both pass the limit
+    // Lock the user row so two saves at once can't both pass the limits
     const user = await client.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [userId])
     if (user.rowCount === 0) throw new InputError('Please sign in first.', 401)
 
@@ -94,6 +120,18 @@ stripsRouter.post('/', express.json({ limit: '7500kb' }), async (req, res) => {
     if (rows[0].count >= MAX_STRIPS) {
       throw new InputError(
         `You have reached the limit of ${MAX_STRIPS} strips, including Trash. Delete some forever to save a new one.`,
+        409,
+      )
+    }
+
+    const { rows: usage } = await client.query<{ bytes: string }>(
+      `SELECT COALESCE(SUM(octet_length(image) + octet_length(thumb) + COALESCE(octet_length(gif), 0)), 0)::text AS bytes
+         FROM strips WHERE user_id = $1`,
+      [userId],
+    )
+    if (overStorageLimit(Number(usage[0].bytes), pictureBytes(strip))) {
+      throw new InputError(
+        `You have used all ${MAX_USER_BYTES / (1024 * 1024)} MB of storage, including Trash. Delete some strips forever to save a new one.`,
         409,
       )
     }
@@ -165,6 +203,29 @@ for (const [name, file] of Object.entries(FILES)) {
     res.set('Cache-Control', 'private, no-cache').type(file.type).send(rows[0].data)
   })
 }
+
+// Show the strip in the public gallery, or take it out. Only the picture is shown there, never the owner.
+stripsRouter.put('/:id/gallery', express.json({ limit: '1kb' }), async (req, res) => {
+  const { userId } = res.locals as AuthLocals
+  const shared = (req.body as { shared?: unknown } | undefined)?.shared
+  if (typeof shared !== 'boolean') return void res.status(400).json({ error: 'Choose whether to share it.' })
+
+  const row = await findStrip(req.params.id, userId)
+  if (!row || row.deleted_at) return void notFound(res)
+  if (shared && row.locked) return void res.status(403).json({ error: 'A locked time capsule cannot be shared yet.' })
+
+  // Asking to share makes it pending. Taking it back clears both, and an approved strip stays approved.
+  await pool.query(
+    `UPDATE strips
+        SET gallery_at = CASE WHEN $3 THEN COALESCE(gallery_at, now()) ELSE NULL END,
+            gallery_approved_at = CASE WHEN $3 THEN gallery_approved_at ELSE NULL END
+      WHERE id = $1 AND user_id = $2`,
+    [row.id, userId, shared],
+  )
+  const updated = await findStrip(row.id, userId)
+  if (!updated) return void notFound(res)
+  res.json({ strip: toPublic(updated) })
+})
 
 // Move to trash. The daily job deletes it for good after 30 days.
 stripsRouter.delete('/:id', async (req, res) => {

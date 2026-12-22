@@ -1,0 +1,166 @@
+/* Admin portal: plain and functional. Separate from the public pages. */
+.admin-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 2rem clamp(1rem, 4vw, 3rem);
+  background: #fdf5ef;
+  color: #3a1a22;
+  font-family: "Nunito", system-ui, sans-serif;
+}
+
+.admin-title {
+  margin: 0 0 0.25rem;
+  color: #8a1028;
+  font-family: "Fraunces", serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.admin-note {
+  margin: 0.25rem 0 1rem;
+  font-size: 0.95rem;
+}
+
+.admin-error {
+  margin: 0 0 1rem;
+  color: #8a1028;
+  font-weight: 700;
+}
+
+.admin-card {
+  max-width: 420px;
+  margin: 10vh auto 0;
+  padding: 2rem;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(60, 20, 30, 0.08);
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.admin-tab,
+.admin-ghost {
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(138, 16, 40, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: #8a1028;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-tab.is-on {
+  background: #8a1028;
+  color: #fff;
+}
+
+.admin-button {
+  display: inline-block;
+  padding: 0.5rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: #8a1028;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.admin-button:disabled,
+.admin-ghost:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(60, 20, 30, 0.07);
+}
+
+.admin-thumb {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: #f3e7e0;
+  object-fit: contain;
+}
+
+.admin-meta {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.admin-form {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+
+.admin-label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.admin-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid rgba(138, 16, 40, 0.3);
+  border-radius: 12px;
+  background: #fffdfb;
+  font: inherit;
+  font-size: 1rem;
+  color: #3a1a22;
+}
+
+.admin-input:focus-visible {
+  outline: 3px solid #e8a0b4;
+  outline-offset: 1px;
+}
+
+/* One-time code field: large, spaced digits */
+.admin-code {
+  font-size: 1.6rem;
+  letter-spacing: 0.4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,19 +1,25 @@
 /* ===== Booth page ===== */
 
 .booth {
+  --booth-ink: #5a0e20; /* headings: a little deeper than the site crimson */
+  --booth-line: rgba(194, 64, 92, 0.2);
+  --booth-focus: rgba(194, 64, 92, 0.55);
+
   min-height: 100vh;
+  min-height: 100svh;
+  background: var(--kike-cream) url("/images/2ndbackgound.webp") center / cover fixed no-repeat;
   color: var(--kike-plum);
   font-family: "Nunito", sans-serif;
 }
 
-/* Header: same pattern as the other inner pages */
+/* Header: brand, a hairline that fills the gap, then the links */
 .booth-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.25rem 1.5rem;
-  flex-wrap: wrap;
+  gap: 1.25rem;
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1.25rem 0;
 }
 
 .booth-brand {
@@ -26,9 +32,10 @@
 
 .booth-brand-mark {
   font-family: "Fraunces", serif;
-  font-size: 1.5rem;
+  font-size: 1.6rem;
   font-style: italic;
   font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--kike-crimson);
 }
 
@@ -38,52 +45,225 @@
   color: var(--kike-rose);
 }
 
+.booth-header-rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(194, 64, 92, 0.45), rgba(194, 64, 92, 0.15));
+}
+
 .booth-back {
   color: var(--kike-plum);
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
 
-.booth-back:hover {
+.booth-back:hover,
+.booth-back:focus-visible {
   color: var(--kike-crimson);
   text-decoration: underline;
+  text-underline-offset: 5px;
+  outline: none;
 }
 
 .booth-main {
-  width: min(640px, calc(100% - 2rem));
+  width: min(1120px, calc(100% - 2rem));
   margin: 0 auto;
-  padding: 0.5rem 0 3rem;
+  padding: 0.25rem 0 3rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
 }
 
-/* ===== Camera stage ===== */
+/* ===== Capture screen ===== */
+
+.booth-capture {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1rem, 2.5vw, 1.75rem);
+}
+
+.booth-capture[hidden] {
+  display: none;
+}
+
+/* Hero: mascot + title, centered as one group */
+.booth-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.booth-hero-mascot {
+  flex: none;
+  width: clamp(88px, 12vw, 150px);
+  height: auto;
+}
+
+.booth-hero-title {
+  margin: 0;
+  font-family: "Fraunces", serif;
+  font-size: clamp(2.2rem, 5vw, 3.7rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--booth-ink);
+}
+
+.booth-hero-title em {
+  font-style: italic;
+  font-weight: 600;
+  color: var(--kike-rose);
+}
+
+.booth-hero-sub {
+  margin: 0.4rem 0 0;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  color: var(--kike-plum);
+  opacity: 0.85;
+}
+
+.booth-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: clamp(1rem, 2.4vw, 1.75rem);
+  align-items: stretch; /* both cards end on the same line, like the design */
+}
+
+.booth-card {
+  border: 1px solid var(--booth-line);
+  border-radius: 26px;
+  background: linear-gradient(145deg, rgba(255, 251, 247, 0.88), rgba(253, 238, 228, 0.8));
+  box-shadow: 0 20px 44px rgba(138, 16, 40, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* ----- Camera card ----- */
+
+.booth-camera {
+  display: flex;
+  flex-direction: column;
+  padding: 0.9rem;
+}
+
+.booth-camera-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.15rem 0.4rem 0.8rem;
+}
+
+.booth-status {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.booth-status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.booth-status.is-ok {
+  color: #1d7a30;
+}
+
+.booth-status.is-wait {
+  color: #94620a;
+}
+
+.booth-status.is-bad {
+  color: var(--kike-crimson);
+}
+
+.booth-mirror {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--kike-plum);
+  cursor: pointer;
+}
+
+.booth-mirror-icon {
+  color: var(--kike-plum);
+  opacity: 0.8;
+}
 
 .booth-stage {
   position: relative;
-  aspect-ratio: 4 / 3;
-  border-radius: 22px;
+  flex: 1 1 auto; /* grows to match the session card; 16:9 is the minimum */
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
   overflow: hidden;
   background: #2a1620;
-  box-shadow: 0 18px 40px rgba(74, 20, 46, 0.18);
-}
-
-.booth-stage[hidden] {
-  display: none;
 }
 
 .booth-video {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scaleX(-1); /* mirror, para parang salamin */
   opacity: 0;
   transition: opacity 0.4s ease;
 }
 
+.booth-video.is-mirrored {
+  transform: scaleX(-1); /* parang salamin */
+}
+
 .booth-video.is-ready {
   opacity: 1;
+}
+
+/* Viewfinder corners */
+.booth-corner {
+  position: absolute;
+  width: clamp(22px, 4%, 34px);
+  aspect-ratio: 1;
+  border: 0 solid rgba(255, 255, 255, 0.95);
+  filter: drop-shadow(0 1px 3px rgba(30, 12, 24, 0.45));
+  pointer-events: none;
+}
+
+.booth-corner.is-tl {
+  top: 5%;
+  left: 3.5%;
+  border-top-width: 3px;
+  border-left-width: 3px;
+  border-top-left-radius: 8px;
+}
+
+.booth-corner.is-tr {
+  top: 5%;
+  right: 3.5%;
+  border-top-width: 3px;
+  border-right-width: 3px;
+  border-top-right-radius: 8px;
+}
+
+.booth-corner.is-bl {
+  bottom: 5%;
+  left: 3.5%;
+  border-bottom-width: 3px;
+  border-left-width: 3px;
+  border-bottom-left-radius: 8px;
+}
+
+.booth-corner.is-br {
+  bottom: 5%;
+  right: 3.5%;
+  border-bottom-width: 3px;
+  border-right-width: 3px;
+  border-bottom-right-radius: 8px;
 }
 
 .booth-guide {
@@ -99,32 +279,44 @@
   inset: 0;
   display: grid;
   place-items: center;
+  margin: 0;
   padding: 1.5rem;
   text-align: center;
   color: #fff;
   font-weight: 600;
 }
 
+/* Countdown sits small in the top-right corner of the viewfinder, so the face stays clear */
 .booth-countdown {
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
+  top: 9%;
+  right: 6%;
   pointer-events: none;
+}
+
+/* Dark pill behind the countdown number, so it reads on any photo */
+.booth-count-disc {
+  display: grid;
+  place-items: center;
+  height: clamp(56px, 13%, 80px);
+  min-width: clamp(56px, 13%, 80px);
+  padding: 0 0.9rem;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: rgba(34, 18, 26, 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 
 .booth-count {
   font-family: "Fraunces", serif;
-  font-size: clamp(5rem, 22vw, 9rem);
+  font-size: clamp(1.5rem, 4vw, 2.4rem);
   font-weight: 700;
   color: #fff;
-  text-shadow: 0 6px 30px rgba(30, 12, 24, 0.55);
+  text-shadow: 0 2px 12px rgba(30, 12, 24, 0.55);
   line-height: 1;
+  white-space: nowrap;
 }
-
 .booth-pose {
   padding: 0.45rem 1rem;
   border-radius: 999px;
@@ -134,39 +326,328 @@
   font-size: 0.95rem;
 }
 
-/* ===== Setup ===== */
+/* White flash when a photo is taken (animated from the code, so reduced motion can skip it) */
+.booth-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
 
-.booth-setup {
+/* ----- Session card (settings, then progress) ----- */
+
+.booth-side {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.1rem;
+  padding: clamp(1.25rem, 2.2vw, 1.75rem);
+  background:
+    radial-gradient(110% 60% at 100% 0%, rgba(244, 170, 186, 0.32), transparent 65%),
+    linear-gradient(145deg, rgba(255, 251, 247, 0.88), rgba(253, 238, 228, 0.8));
 }
 
-.booth-lead {
+.booth-card-title {
   margin: 0;
-  color: var(--kike-plum);
-  opacity: 0.85;
-  line-height: 1.5;
+  font-family: "Fraunces", serif;
+  font-size: clamp(1.6rem, 2.6vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--booth-ink);
 }
 
-.booth-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
+.booth-field {
   margin: 0;
   padding: 0;
   border: 0;
+  min-width: 0;
 }
 
-.booth-options legend {
-  width: 100%;
-  margin-bottom: 0.4rem;
+.booth-field legend {
+  margin-bottom: 0.55rem;
   padding: 0;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  color: var(--booth-ink);
+}
+
+.booth-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.booth-chip {
+  min-width: 56px;
+  min-height: 40px;
+  padding: 0.3rem 1.1rem;
+  border: 1px solid rgba(138, 16, 40, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  font: inherit;
+  font-weight: 700;
+  color: var(--kike-crimson);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.booth-chip:hover {
+  background: rgba(138, 16, 40, 0.08);
+}
+
+.booth-chip.is-on {
+  background: var(--kike-crimson);
+  border-color: var(--kike-crimson);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(138, 16, 40, 0.24);
+}
+
+.booth-chip:focus-visible,
+.booth-start:focus-visible {
+  outline: 3px solid var(--booth-focus);
+  outline-offset: 3px;
+}
+
+.booth-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.booth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 48px;
+  border-bottom: 1px solid var(--booth-line);
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--booth-ink);
+  cursor: pointer;
+}
+
+/* Switch: a real checkbox drawn as a track and knob */
+.booth-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  border-radius: 999px;
+  background: rgba(138, 16, 40, 0.26);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.booth-switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(74, 20, 36, 0.35);
+  transition: transform 0.2s ease;
+}
+
+.booth-switch:checked {
+  background: var(--kike-crimson);
+}
+
+.booth-switch:checked::before {
+  transform: translateX(18px);
+}
+
+.booth-switch:focus-visible {
+  outline: 3px solid var(--booth-focus);
+  outline-offset: 3px;
+}
+
+.booth-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Start button, with the mascot standing beside it */
+.booth-start-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+
+.booth-start {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  min-height: 58px;
+  padding: 0.9rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--kike-crimson-hi) 0%, var(--kike-crimson) 100%);
+  box-shadow: 0 12px 26px rgba(138, 16, 40, 0.3);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.booth-start:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--kike-crimson) 0%, var(--kike-crimson-dk) 100%);
+  box-shadow: 0 16px 30px rgba(138, 16, 40, 0.36);
+  transform: translateY(-2px);
+}
+
+.booth-start:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.booth-start-mascot {
+  flex: none;
+  width: clamp(88px, 9vw, 124px);
+  height: auto;
+  margin: -2.4rem -0.4rem -0.7rem 0;
+  pointer-events: none;
+}
+
+.booth-note {
+  margin: 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--booth-line);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--kike-plum);
+}
+
+.booth-note-link {
+  font-family: "Fraunces", serif;
+  font-style: italic;
+  font-weight: 600;
+  color: var(--kike-crimson);
+  text-decoration: none;
+}
+
+.booth-note-link:hover,
+.booth-note-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  outline: none;
+}
+
+/* Progress while the countdown runs */
+
+.booth-progress-shot {
+  margin: -0.4rem 0 0;
+  font-family: "Fraunces", serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--booth-ink);
+}
+
+/* Segmented bar: one segment per shot */
+.booth-bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+}
+
+.booth-bar-seg {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(194, 64, 92, 0.18);
+  transition: background 0.3s ease;
+}
+
+.booth-bar-seg.is-done {
+  background: var(--kike-crimson);
+}
+
+.booth-bar-seg.is-now {
+  background: var(--kike-rose);
+}
+
+/* Thumbnails of the shots taken so far, then the next one, then the rest */
+.booth-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.booth-tile {
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.booth-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.booth-tile.is-next {
+  display: grid;
+  place-items: center;
+  border: 2px dashed rgba(138, 16, 40, 0.45);
+  background: rgba(255, 255, 255, 0.4);
   color: var(--kike-crimson);
 }
+
+.booth-tile.is-empty {
+  border: 1px dashed rgba(138, 16, 40, 0.18);
+}
+
+/* Pose for the next shot, with the mascot */
+.booth-pose-card {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--booth-line);
+}
+
+.booth-pose-mascot {
+  flex: none;
+  width: clamp(72px, 7vw, 96px);
+  height: auto;
+}
+
+.booth-pose-name {
+  margin: 0;
+  font-family: "Fraunces", serif;
+  font-style: italic;
+  font-size: clamp(1.4rem, 2.2vw, 1.7rem);
+  font-weight: 700;
+  color: var(--kike-crimson);
+  line-height: 1.15;
+}
+
+.booth-pose-hint {
+  margin: 0.2rem 0 0;
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
+.booth-cancel {
+  align-self: center;
+}
+
+/* ===== Shared buttons and messages (also used by the pick, editor, and finish steps) ===== */
 
 .booth-opt {
   min-width: 52px;
@@ -202,19 +683,6 @@
   height: 20px;
   accent-color: var(--kike-crimson);
 }
-
-.booth-start {
-  align-self: stretch;
-  justify-content: center;
-  min-height: 52px;
-}
-
-.booth-start:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* ===== Shared buttons and messages ===== */
 
 .booth-actions {
   display: flex;
@@ -259,8 +727,6 @@
   text-align: center;
 }
 
-/* ===== Titles ===== */
-
 .booth-title {
   margin: 0;
   font-family: "Fraunces", serif;
@@ -276,24 +742,360 @@
   font-weight: 600;
 }
 
-@media (max-width: 640px) {
-  .booth-header {
-    padding: 1rem;
+/* ===== Responsive ===== */
+
+@media (pointer: coarse) {
+  .booth-chip {
+    min-height: 44px;
+  }
+}
+
+/* Tablet: the session card drops under the camera */
+@media (max-width: 900px) {
+  .booth-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
+  .booth-start-mascot {
+    margin-top: -1.6rem;
+  }
+}
+
+/* Phone: brand and account on row 1, "Back to home" on its own row */
+@media (max-width: 640px) {
+  .booth-header {
+    flex-wrap: wrap;
+    row-gap: 0.6rem;
+    padding: 1rem 0;
+  }
+
+  .booth-header-rule {
+    display: none;
+  }
+
+  .booth-brand {
+    margin-right: auto;
+  }
+
+  .booth-back {
+    order: 3;
+    width: 100%;
+  }
+
+  .booth-camera {
+    padding: 0.7rem;
+  }
+
+  .booth-stage {
+    border-radius: 14px;
+  }
+
+  .booth-card {
+    border-radius: 22px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .booth-video {
+  .booth-video,
+  .booth-chip,
+  .booth-switch,
+  .booth-switch::before,
+  .booth-start,
+  .booth-dots li {
     transition: none;
+  }
+
+  .booth-start:hover:not(:disabled) {
+    transform: none;
   }
 }
 
-/* White flash when a photo is taken (animated from the code, so reduced motion can skip it) */
-.booth-flash {
+/* ===== Layout picker ("Choose your little keepsake") ===== */
+
+.keepsake {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1rem, 2.2vw, 1.5rem);
+}
+
+.keepsake-hero {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.keepsake-mascot {
+  flex: none;
+  width: clamp(104px, 14vw, 168px);
+  height: auto;
+}
+
+.keepsake-title {
+  margin: 0;
+  font-family: "Fraunces", serif;
+  font-size: clamp(2.1rem, 4.8vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--booth-ink);
+}
+
+.keepsake-title em {
+  font-style: italic;
+  font-weight: 600;
+  color: var(--kike-rose);
+}
+
+.keepsake-sub {
+  margin: 0.4rem 0 0;
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  opacity: 0.85;
+}
+
+.keepsake-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.keepsake-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.6rem, 1.4vw, 1rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keepsake-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0.5rem 0.5rem 0.7rem;
+  border: 1px solid var(--booth-line);
+  border-radius: 20px;
+  background: rgba(255, 251, 247, 0.7);
+  box-shadow: 0 10px 24px rgba(138, 16, 40, 0.07);
+  font: inherit;
+  color: var(--booth-ink);
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.keepsake-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(138, 16, 40, 0.12);
+}
+
+.keepsake-card.is-on {
+  border: 2px solid var(--kike-crimson);
+  padding: calc(0.5rem - 1px) calc(0.5rem - 1px) calc(0.7rem - 1px);
+  box-shadow: 0 14px 30px rgba(138, 16, 40, 0.18);
+}
+
+.keepsake-card:focus-visible {
+  outline: 3px solid var(--booth-focus);
+  outline-offset: 3px;
+}
+
+.keepsake-preview {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 6 / 5;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f6d9c8;
+}
+
+.keepsake-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.keepsake-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  font-family: "Fraunces", serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+/* Radio dot. Filled with a check mark when chosen. */
+.keepsake-radio {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 2px solid rgba(138, 16, 40, 0.45);
+  border-radius: 50%;
+}
+
+.keepsake-card.is-on .keepsake-radio {
+  border-color: var(--kike-crimson);
+  background: var(--kike-crimson) radial-gradient(circle, #fff 0 3px, transparent 3.5px);
+}
+
+.keepsake-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 0.25rem;
+}
+
+.keepsake-selected {
+  margin: 0;
+  padding-right: 1rem;
+  border-right: 1px solid var(--booth-line);
+  font-weight: 700;
+  color: var(--booth-ink);
+}
+
+.keepsake-bar .btn {
+  margin-left: auto;
+}
+
+/* ===== Session card: layout note under the settings ===== */
+
+.booth-layout-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 14px;
+  background: rgba(194, 64, 92, 0.1);
+}
+
+.booth-layout-note p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.booth-layout-note strong {
+  font-family: "Fraunces", serif;
+  color: var(--booth-ink);
+}
+
+.booth-link {
+  flex: none;
+  min-height: 40px;
+  padding: 0 0.2rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--kike-crimson);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* Tablet: 3 columns. Phone: 2 columns. */
+@media (max-width: 900px) {
+  .keepsake-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .keepsake-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .keepsake-bar .btn {
+    width: 100%;
+    justify-content: center;
+    margin-left: 0;
+  }
+
+  .keepsake-selected {
+    width: 100%;
+    padding-right: 0;
+    border-right: 0;
+  }
+}
+
+/* ===== Progress steps (Layout, Capture, Select, Edit) ===== */
+
+.booth-steps {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  width: min(480px, 100%);
+}
+
+.booth-step {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: "Fraunces", serif;
+  font-size: 0.95rem;
+  color: var(--kike-plum);
+  opacity: 0.7;
+}
+
+/* Line between two dots */
+.booth-step + .booth-step::before {
+  content: "";
   position: absolute;
-  inset: 0;
-  background: #fff;
-  opacity: 0;
-  pointer-events: none;
+  top: 6px;
+  right: 50%;
+  left: -50%;
+  height: 1px;
+  background: rgba(194, 64, 92, 0.45);
+}
+
+.booth-step.is-done + .booth-step::before,
+.booth-step.is-now + .booth-step::before {
+  background: var(--kike-rose);
+}
+
+.booth-step-dot {
+  position: relative;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--kike-rose);
+  border-radius: 50%;
+  background: var(--kike-cream);
+}
+
+.booth-step.is-done .booth-step-dot {
+  background: var(--kike-rose);
+}
+
+.booth-step.is-now {
+  opacity: 1;
+  font-weight: 700;
+  color: var(--kike-crimson);
+}
+
+.booth-step.is-now .booth-step-dot {
+  width: 17px;
+  height: 17px;
+  margin: -2px;
+  background: var(--kike-crimson);
+  border-color: var(--kike-crimson);
+  box-shadow: 0 0 0 4px rgba(194, 64, 92, 0.2);
+}
+
+@media (max-width: 640px) {
+  .booth-step-label {
+    font-size: 0.8rem;
+  }
 }

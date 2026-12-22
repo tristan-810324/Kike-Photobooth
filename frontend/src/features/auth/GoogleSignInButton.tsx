@@ -26,6 +26,13 @@ declare global {
 const GIS_SCRIPT_SRC = 'https://accounts.google.com/gsi/client'
 const CLIENT_ID: string | undefined = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
+// Google needs the width as a number of pixels. The button fills the space it is given,
+// but never gets narrower than 200px or wider than 360px.
+function buttonWidth(slot: HTMLElement): number {
+  const available = slot.parentElement?.clientWidth ?? 280
+  return Math.max(200, Math.min(360, Math.floor(available)))
+}
+
 type Props = {
   onCredential: (credential: string) => void
   onError: (message: string) => void
@@ -45,42 +52,60 @@ export default function GoogleSignInButton({ onCredential, onError }: Props) {
   useEffect(() => {
     if (!CLIENT_ID) return
 
-    let script = document.querySelector<HTMLScriptElement>(`script[src="${GIS_SCRIPT_SRC}"]`)
-    const init = () => {
-      if (!window.google || !buttonRef.current || !CLIENT_ID) return
-      window.google.accounts.id.initialize({
-        client_id: CLIENT_ID,
-        ux_mode: 'popup',
-        callback: (response) => callbacks.current.onCredential(response.credential),
-      })
-      buttonRef.current.replaceChildren()
-      window.google.accounts.id.renderButton(buttonRef.current, {
+    let initialized = false
+    let shownWidth = 0
+
+    // Draws the button at the current width. Google keeps only one button per slot, so it is redrawn on resize.
+    const draw = () => {
+      const slot = buttonRef.current
+      if (!window.google || !slot || !CLIENT_ID) return
+      if (!initialized) {
+        window.google.accounts.id.initialize({
+          client_id: CLIENT_ID,
+          ux_mode: 'popup',
+          callback: (response) => callbacks.current.onCredential(response.credential),
+        })
+        initialized = true
+      }
+      shownWidth = buttonWidth(slot)
+      slot.replaceChildren()
+      window.google.accounts.id.renderButton(slot, {
         theme: 'outline',
         size: 'large',
         text: 'signin_with',
         shape: 'pill',
-        width: 280,
+        width: shownWidth,
       })
       setReady(true)
     }
 
+    // Redraw only when the width really changes, so the button does not flicker while scrolling
+    const observer = new ResizeObserver(() => {
+      const slot = buttonRef.current
+      if (slot && window.google && buttonWidth(slot) !== shownWidth) draw()
+    })
+    if (buttonRef.current?.parentElement) observer.observe(buttonRef.current.parentElement)
+
+    let script = document.querySelector<HTMLScriptElement>(`script[src="${GIS_SCRIPT_SRC}"]`)
+    const onLoad = () => draw()
+    const onFail = () => callbacks.current.onError("Couldn't load Google sign-in. Check your connection.")
+
     if (window.google) {
-      init()
-      return
+      draw()
+    } else {
+      if (!script) {
+        script = document.createElement('script')
+        script.src = GIS_SCRIPT_SRC
+        script.async = true
+        script.defer = true
+        document.head.appendChild(script)
+      }
+      script.addEventListener('load', onLoad)
+      script.addEventListener('error', onFail)
     }
 
-    if (!script) {
-      script = document.createElement('script')
-      script.src = GIS_SCRIPT_SRC
-      script.async = true
-      script.defer = true
-      document.head.appendChild(script)
-    }
-    const onLoad = () => init()
-    const onFail = () => callbacks.current.onError("Couldn't load Google sign-in. Check your connection.")
-    script.addEventListener('load', onLoad)
-    script.addEventListener('error', onFail)
     return () => {
+      observer.disconnect()
       script?.removeEventListener('load', onLoad)
       script?.removeEventListener('error', onFail)
     }

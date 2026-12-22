@@ -1,15 +1,21 @@
 // Everything that describes how a strip looks. Pure data, so it can be saved in sessionStorage
 // across the login redirect and re-rendered at any size.
 
-export type LayoutId = 'vertical' | 'horizontal' | 'grid' | 'polaroid'
+import { photoLayoutById, type PhotoLayoutId } from './layouts'
+
+// The first four are the old layouts. Strips saved with them still render, but they are no longer offered.
+export type LegacyLayoutId = 'vertical' | 'horizontal' | 'grid' | 'polaroid'
+export type LayoutId = PhotoLayoutId | LegacyLayoutId
 export type FilterId = 'none' | 'bw' | 'vintage' | 'grain'
 
-export const LAYOUTS: { id: LayoutId; label: string }[] = [
-  { id: 'vertical', label: 'Classic strip' },
-  { id: 'horizontal', label: 'Wide strip' },
-  { id: 'grid', label: 'Grid' },
-  { id: 'polaroid', label: 'Polaroid' },
-]
+export const isPhotoLayout = (id: LayoutId): id is PhotoLayoutId => !(id in LEGACY_LABELS)
+
+const LEGACY_LABELS: Record<LegacyLayoutId, string> = {
+  vertical: 'Classic strip',
+  horizontal: 'Wide strip',
+  grid: 'Grid',
+  polaroid: 'Polaroid',
+}
 
 export const FILTERS: { id: FilterId; label: string }[] = [
   { id: 'none', label: 'Original' },
@@ -18,12 +24,22 @@ export const FILTERS: { id: FilterId; label: string }[] = [
   { id: 'grain', label: 'Film grain' },
 ]
 
+// A frame drawn as artwork. The photos go in the windows of the art, so the art sits on top of them.
+export interface FrameArt {
+  src: string
+  layout: PhotoLayoutId // the only layout whose photo count the art was drawn for
+  aspect: number // width / height of the art
+  slots: [number, number, number, number][] // photo windows as x, y, width, height, 0 to 1 of the art
+}
+
 export interface FrameDef {
   id: string
   label: string
   bg: [string, string] // gradient top and bottom
   ink: string // caption and date color
   swatch: string
+  art?: FrameArt
+  ribbon?: boolean // a pastel card with a motif; works with every layout
 }
 
 export const FRAMES: FrameDef[] = [
@@ -37,6 +53,11 @@ export const FRAMES: FrameDef[] = [
   { id: 'checker', label: 'Checker', bg: ['#ffffff', '#ffffff'], ink: '#8a1028', swatch: '#ffffff' },
   { id: 'mint', label: 'Mint', bg: ['#dff5ea', '#bfe8d3'], ink: '#1f5c47', swatch: '#bfe8d3' },
   { id: 'sunny', label: 'Sunny', bg: ['#fff1b8', '#ffd96b'], ink: '#7a4a00', swatch: '#ffd96b' },
+  // Special strips: a pastel card with a small motif
+  { id: 'ribbon-cream', label: 'Cream Card', bg: ['#fff7e8', '#f5e4c4'], ink: '#8a1028', swatch: '#f5e4c4', ribbon: true },
+  { id: 'ribbon-sakura', label: 'Sakura Card', bg: ['#ffdbe6', '#ffc2d4'], ink: '#a3162f', swatch: '#ffc2d4', ribbon: true },
+  { id: 'ribbon-matcha', label: 'Matcha Card', bg: ['#e6f1cc', '#cde2a6'], ink: '#3f6b3a', swatch: '#cde2a6', ribbon: true },
+  { id: 'ribbon-ocean', label: 'Ocean Card', bg: ['#e2eef9', '#bfd8ef'], ink: '#2f5d8a', swatch: '#bfd8ef', ribbon: true },
 ]
 
 export const FONTS: { id: string; label: string; css: string }[] = [
@@ -48,13 +69,106 @@ export const FONTS: { id: string; label: string; css: string }[] = [
   { id: 'script', label: 'Script', css: '"Brush Script MT", "Segoe Script", cursive' },
 ]
 
-export const STICKERS = ['🌸', '❤️', '⭐', '✨', '🎀', '🐰', '😎', '👑', '🍓', '🎈', '🌈', '💖', '🦋', '🍒', '☁️', '🎞️']
-
 export const DOODLE_COLORS = ['#8a1028', '#ff5c8a', '#ffffff', '#1d1d1f', '#ffd24a', '#37b6a3', '#4a7cff']
+
+// Keki expression stickers (transparent WebP, 384 px), from the Keki_Signature_Expression_Stickers folder.
+// The file in src is the item's value.
+const KEKI_STICKER_DIR = '/images/Keki_Signature_Expression_Stickers/stickers'
+export const KEKI_STICKERS: { src: string; label: string }[] = [
+  { name: 'Happy', id: 'keki-happy' },
+  { name: 'Wink', id: 'keki-wink' },
+  { name: 'Laughing', id: 'keki-laughing' },
+  { name: 'In Love', id: 'keki-in-love' },
+  { name: 'Shy', id: 'keki-shy' },
+  { name: 'Surprised', id: 'keki-surprised' },
+  { name: 'Sleepy', id: 'keki-sleepy' },
+  { name: 'Playful', id: 'keki-playful' },
+  { name: 'Crying', id: 'keki-crying' },
+  { name: 'Grumpy', id: 'keki-grumpy' },
+  { name: 'Cool', id: 'keki-cool' },
+  { name: 'Kiss', id: 'keki-kiss' },
+].map((s) => ({ src: `${KEKI_STICKER_DIR}/${s.id}.webp`, label: s.name }))
+
+// One-tap starting looks. Each one sets the frame, filter, caption, date and any stickers,
+// so the user only swaps in their photos. These are the four pastel card strips.
+export interface PresetSticker {
+  src: string // a Keki sticker file
+  spot: 'footer-left' | 'footer-right' // where it sits, beside the brand mark in the footer
+}
+
+export interface StripPreset {
+  id: string
+  label: string
+  swatch: string // shown on the button
+  frameId: string
+  filter: FilterId
+  caption: string
+  showDate: boolean
+  stickers: PresetSticker[]
+}
+
+const keki = (id: string) => `${KEKI_STICKER_DIR}/${id}.webp`
+
+// One-tap starting looks for the four pastel card strips. Each comes with two Keki stickers already
+// placed in the footer, and the user can move, swap or remove them.
+export const PRESETS: StripPreset[] = [
+  {
+    id: 'ribbon-cream',
+    label: 'Classic Cream',
+    swatch: '#f5e4c4',
+    frameId: 'ribbon-cream',
+    filter: 'vintage',
+    caption: '',
+    showDate: true,
+    stickers: [
+      { src: keki('keki-happy'), spot: 'footer-left' },
+      { src: keki('keki-in-love'), spot: 'footer-right' },
+    ],
+  },
+  {
+    id: 'ribbon-sakura',
+    label: 'Sakura Pink',
+    swatch: '#ffc2d4',
+    frameId: 'ribbon-sakura',
+    filter: 'none',
+    caption: '',
+    showDate: true,
+    stickers: [
+      { src: keki('keki-shy'), spot: 'footer-left' },
+      { src: keki('keki-playful'), spot: 'footer-right' },
+    ],
+  },
+  {
+    id: 'ribbon-matcha',
+    label: 'Matcha Garden',
+    swatch: '#cde2a6',
+    frameId: 'ribbon-matcha',
+    filter: 'none',
+    caption: '',
+    showDate: true,
+    stickers: [
+      { src: keki('keki-laughing'), spot: 'footer-left' },
+      { src: keki('keki-cool'), spot: 'footer-right' },
+    ],
+  },
+  {
+    id: 'ribbon-ocean',
+    label: 'Ocean Breeze',
+    swatch: '#bfd8ef',
+    frameId: 'ribbon-ocean',
+    filter: 'none',
+    caption: '',
+    showDate: true,
+    stickers: [
+      { src: keki('keki-wink'), spot: 'footer-left' },
+      { src: keki('keki-sleepy'), spot: 'footer-right' },
+    ],
+  },
+]
 
 export interface PlacedItem {
   id: string
-  kind: 'sticker' | 'text'
+  kind: 'sticker' | 'text' | 'image' // image: value is the file path of a Keki sticker
   value: string
   x: number // center, 0 to 1 of the strip width
   y: number // center, 0 to 1 of the strip height
@@ -85,7 +199,7 @@ export interface StripDesign {
 }
 
 export const defaultDesign: StripDesign = {
-  layout: 'vertical',
+  layout: '4-photo-strip',
   frameId: 'classic-cream',
   filter: 'none',
   caption: '',
@@ -98,25 +212,21 @@ export const defaultDesign: StripDesign = {
   unlockDate: '',
 }
 
-export const MAX_PICKS = 4
-export const MAX_CAPTION = 40
+// The booth takes a few extra shots, so there is always something to choose from.
+export const SPARE_SHOTS = 2
+export const shotsFor = (photos: number) => photos + SPARE_SHOTS
+
+// How many photos the chosen layout needs. Old layouts keep the old limit of four.
+export const picksFor = (layout: LayoutId): number =>
+  (isPhotoLayout(layout) ? photoLayoutById(layout)?.photos : undefined) ?? 4
 
 export const frameById = (id: string): FrameDef => FRAMES.find((f) => f.id === id) ?? FRAMES[0]
+
+// Artwork frames only fit the layout they were drawn for, so they are left out for the others
+export const framesFor = (layout: LayoutId): FrameDef[] => FRAMES.filter((f) => !f.art || f.art.layout === layout)
 export const fontById = (id: string) => FONTS.find((f) => f.id === id) ?? FONTS[0]
 
 export const newId = () => Math.random().toString(36).slice(2, 10)
-
-// A time capsule can only open on a future day. Tomorrow is the earliest.
-export function earliestUnlockDate(now = new Date()): string {
-  const d = new Date(now)
-  d.setDate(d.getDate() + 1)
-  return toDateInput(d)
-}
-
-export function toDateInput(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
 
 // Opens at the start of that day in the user's own time zone
 export function unlockDateToIso(value: string): string | null {

@@ -9,6 +9,7 @@ import {
   listStrips,
   restoreStrip,
   revokeShare,
+  setInGallery,
   shareUrl,
   stripFileUrl,
   trashStrip,
@@ -155,6 +156,7 @@ export default function MyStripsPage() {
         <StripDialog
           strip={open}
           onClose={() => setOpenId(null)}
+          onGalleryChanged={(updated) => setStrips((list) => list?.map((s) => (s.id === updated.id ? updated : s)) ?? null)}
           onShareChanged={(token) =>
             setStrips((list) => list?.map((s) => (s.id === open.id ? { ...s, shareToken: token } : s)) ?? null)
           }
@@ -234,10 +236,11 @@ interface DialogProps {
   strip: SavedStrip
   onClose: () => void
   onShareChanged: (token: string | null) => void
+  onGalleryChanged: (strip: SavedStrip) => void
   onTrashed: () => void
 }
 
-function StripDialog({ strip, onClose, onShareChanged, onTrashed }: DialogProps) {
+function StripDialog({ strip, onClose, onShareChanged, onGalleryChanged, onTrashed }: DialogProps) {
   const [flipped, setFlipped] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -327,6 +330,21 @@ function StripDialog({ strip, onClose, onShareChanged, onTrashed }: DialogProps)
               Download GIF
             </button>
           )}
+          {!strip.locked && (
+            <button
+              type="button"
+              className="booth-secondary"
+              disabled={busy}
+              onClick={() => void run(async () => onGalleryChanged(await setInGallery(strip.id, strip.galleryStatus === 'none')))}
+            >
+              {strip.galleryStatus === 'approved'
+                ? 'Take out of gallery'
+                : strip.galleryStatus === 'pending'
+                  ? 'Cancel gallery request'
+                  : 'Send to gallery for review'}
+            </button>
+          )}
+
           {strip.locked ? null : !link ? (
             <button
               type="button"
