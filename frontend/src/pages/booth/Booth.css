@@ -756,6 +756,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Phone: the viewfinder follows the layout's paper orientation (set inline as --stage-ratio),
+     so a portrait layout shows a portrait view and is not cropped down from a landscape one */
+  .booth-stage {
+    aspect-ratio: var(--stage-ratio, 16 / 9);
+    flex: none;
+  }
+
+  /* Phone: show the whole camera frame instead of cropping it, so the view is not zoomed in */
+  .booth-video {
+    object-fit: contain;
+  }
+
   .booth-start-mascot {
     margin-top: -1.6rem;
   }

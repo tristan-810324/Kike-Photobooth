@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useEffect, useReducer, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router'
 import AccountMenu from '../../features/auth/AccountMenu'
 import { useAuth } from '../../features/auth/authContext'
@@ -17,7 +17,7 @@ import {
   shotsFor,
   type StripDesign,
 } from '../../features/strip/design'
-import { PHOTO_LAYOUTS, photoLayoutById, type LayoutCategory, type PhotoLayoutId } from '../../features/strip/layouts'
+import { PHOTO_LAYOUTS, cameraAspect, photoLayoutById, type LayoutCategory, type PhotoLayoutId } from '../../features/strip/layouts'
 import EditorStep from '../../features/strip/EditorStep'
 import FinishStep from '../../features/strip/FinishStep'
 import PickStep from '../../features/strip/PickStep'
@@ -100,7 +100,6 @@ export default function BoothPage() {
   const [layoutChosen, setLayoutChosen] = useState(restored !== null)
   const [pendingLayout, setPendingLayout] = useState<PhotoLayoutId>('4-photo-strip')
   const [layoutTab, setLayoutTab] = useState<LayoutCategory | 'all'>('all')
-  const { videoRef, status: camera } = useCamera(layoutChosen)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const flashRef = useRef<HTMLDivElement>(null)
   const [soundOn, setSoundOn] = useState(true)
@@ -115,6 +114,9 @@ export default function BoothPage() {
   const [picked, setPicked] = useState<number[]>(restored?.picked ?? [])
   const [design, setDesign] = useState<StripDesign>(restored ? { ...defaultDesign, ...restored.design } : defaultDesign)
   const pickCount = picksFor(design.layout)
+  // Ang camera ay sumusunod sa papel ng napiling layout (portrait o landscape)
+  const shotAspect = cameraAspect(photoLayoutById(design.layout))
+  const { videoRef, status: camera } = useCamera(layoutChosen, shotAspect)
 
   // Continue on the picker: save the layout and set how many shots the booth takes
   const chooseLayout = () => {
@@ -283,7 +285,7 @@ export default function BoothPage() {
                 </label>
               </div>
 
-              <div className="booth-stage">
+              <div className="booth-stage" style={{ '--stage-ratio': shotAspect } as CSSProperties}>
                 <video
                   ref={videoRef}
                   className={`booth-video${cameraReady ? ' is-ready' : ''}${mirror ? ' is-mirrored' : ''}`}

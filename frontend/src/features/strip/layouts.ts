@@ -132,3 +132,10 @@ export const PHOTO_LAYOUTS: PhotoLayout[] = [
 
 export const photoLayoutById = (id: string): PhotoLayout | undefined =>
   PHOTO_LAYOUTS.find((l) => l.id === id)
+
+// Hugis ng camera (width / height) ayon sa papel ng layout: naka-portrait na papel = portrait na camera,
+// kung hindi, landscape. Ito ang sinusunod ng tabs sa picker (Portrait / Landscape).
+export function cameraAspect(layout: PhotoLayout | undefined): number {
+  if (!layout) return 16 / 9
+  return layout.paper.width < layout.paper.height ? 3 / 4 : 16 / 9
+}

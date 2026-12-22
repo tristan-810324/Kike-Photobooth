@@ -13,13 +13,18 @@ function cameraSupported(): boolean {
 let streamRequest: Promise<MediaStream> | null = null
 let releaseTimer: number | null = null
 
-function openCamera(): Promise<MediaStream> {
+// Portrait na layout = portrait na kuha. Kung landscape ang hinihingi, nagzu-zoom in ang preview sa phone.
+function streamConstraints(aspect: number): MediaTrackConstraints {
+  // 3:4 ang portrait (hindi 9:16) para mas malapad ang makita at hindi kailangan ng maraming itim na gilid
+  return aspect < 1
+    ? { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 1280 } }
+    : { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
+}
+
+function openCamera(aspect: number): Promise<MediaStream> {
   if (!streamRequest) {
     streamRequest = navigator.mediaDevices
-      .getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      })
+      .getUserMedia({ video: streamConstraints(aspect), audio: false })
       .catch((err: unknown) => {
         streamRequest = null // puwedeng subukan ulit
         throw err
@@ -47,10 +52,20 @@ function cancelRelease() {
 }
 
 // enabled = false: hindi pa binubuksan ang camera (halimbawa habang nasa layout picker pa ang user)
-export function useCamera(enabled = true) {
+// aspect = hugis ng litrato (width / height) ng napiling layout
+export function useCamera(enabled = true, aspect = 16 / 9) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const aspectRef = useRef(aspect)
   // Kung walang suporta sa camera, alam na agad ito sa simula pa lang (walang setState sa effect)
   const [status, setStatus] = useState<CameraStatus>(() => (cameraSupported() ? 'starting' : 'unsupported'))
+
+  // Kapag nagbago ang layout habang bukas ang camera, ina-adjust ang stream nang hindi nire-restart
+  useEffect(() => {
+    aspectRef.current = aspect
+    const stream = videoRef.current?.srcObject
+    if (!(stream instanceof MediaStream)) return
+    stream.getVideoTracks()[0]?.applyConstraints(streamConstraints(aspect)).catch(() => undefined)
+  }, [aspect])
 
   useEffect(() => {
     if (!enabled || !cameraSupported()) return
@@ -58,7 +73,7 @@ export function useCamera(enabled = true) {
     cancelRelease()
     let cancelled = false
 
-    openCamera()
+    openCamera(aspectRef.current)
       .then((s) => {
         if (cancelled) return
         const video = videoRef.current
