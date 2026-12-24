@@ -1,14 +1,14 @@
 // Checks everything the browser sends before it reaches the database.
+// The pictures arrive as files and the details as text fields (multipart/form-data).
 
 export const MAX_STRIP_BYTES = 5 * 1024 * 1024
-const MAX_THUMB_BYTES = 200 * 1024
+export const MAX_THUMB_BYTES = 200 * 1024
 // Current layouts, plus the four old ones so strips saved before the layout picker still pass
 const LAYOUTS = new Set([
   '3-photo-strip', '4-photo-strip', '6-photo-grid', 'portrait', 'double-photo', 'triple-collage', '4-photo-grid', 'landscape',
   'vertical', 'horizontal', 'grid', 'polaroid',
 ])
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
 
 export class InputError extends Error {
   status: number
@@ -18,6 +18,13 @@ export class InputError extends Error {
     this.name = 'InputError'
     this.status = status
   }
+}
+
+// The picture files as multer reads them. Missing files are undefined.
+export interface StripFiles {
+  image?: Buffer
+  thumb?: Buffer
+  gif?: Buffer
 }
 
 export interface NewStrip {
@@ -38,22 +45,19 @@ export interface NewStrip {
 
 export const isUuid = (value: unknown): value is string => typeof value === 'string' && UUID.test(value)
 
-function decode(value: unknown, label: string): Buffer {
-  if (typeof value !== 'string' || !BASE64.test(value)) throw new InputError(`The ${label} is missing or invalid.`)
-  return Buffer.from(value, 'base64')
-}
-
-function jpeg(value: unknown, label: string): Buffer {
-  const data = decode(value, label)
-  if (data[0] !== 0xff || data[1] !== 0xd8 || data[2] !== 0xff) throw new InputError(`The ${label} must be a JPEG.`)
+function requireJpeg(data: Buffer | undefined, label: string): Buffer {
+  if (!data) throw new InputError(`The ${label} is missing.`)
+  if (data.length < 3 || data[0] !== 0xff || data[1] !== 0xd8 || data[2] !== 0xff) {
+    throw new InputError(`The ${label} must be a JPEG.`)
+  }
   return data
 }
 
+// Form fields arrive as text, so a number is read only when it is all digits
 function integer(value: unknown, label: string, min: number, max: number): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
-    throw new InputError(`Invalid ${label}.`)
-  }
-  return value
+  const n = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : Number.NaN
+  if (!Number.isInteger(n) || n < min || n > max) throw new InputError(`Invalid ${label}.`)
+  return n
 }
 
 function text(value: unknown, label: string, max: number): string {
@@ -64,18 +68,18 @@ function text(value: unknown, label: string, max: number): string {
   return clean
 }
 
-export function parseNewStrip(body: unknown, now = new Date()): NewStrip {
-  if (!body || typeof body !== 'object') throw new InputError('Missing strip data.')
-  const b = body as Record<string, unknown>
+export function parseNewStrip(fields: unknown, files: StripFiles, now = new Date()): NewStrip {
+  if (!fields || typeof fields !== 'object') throw new InputError('Missing strip data.')
+  const b = fields as Record<string, unknown>
 
-  const image = jpeg(b.image, 'strip image')
-  const thumb = jpeg(b.thumb, 'thumbnail')
+  const image = requireJpeg(files.image, 'strip image')
+  const thumb = requireJpeg(files.thumb, 'thumbnail')
   if (thumb.length > MAX_THUMB_BYTES) throw new InputError('The thumbnail is too large.', 413)
 
   let gif: Buffer | null = null
-  if (b.gif !== undefined && b.gif !== null) {
-    gif = decode(b.gif, 'GIF')
-    if (gif.subarray(0, 4).toString('latin1') !== 'GIF8') throw new InputError('The GIF is invalid.')
+  if (files.gif) {
+    if (files.gif.subarray(0, 4).toString('latin1') !== 'GIF8') throw new InputError('The GIF is invalid.')
+    gif = files.gif
   }
   if (image.length + (gif?.length ?? 0) > MAX_STRIP_BYTES) {
     throw new InputError('This strip is larger than the 5 MB limit.', 413)
@@ -85,8 +89,8 @@ export function parseNewStrip(body: unknown, now = new Date()): NewStrip {
   if (typeof b.frameId !== 'string' || !/^[a-z0-9-]{1,40}$/.test(b.frameId)) throw new InputError('Invalid frame.')
 
   let unlockAt: Date | null = null
-  if (b.unlockAt !== undefined && b.unlockAt !== null) {
-    unlockAt = typeof b.unlockAt === 'string' ? new Date(b.unlockAt) : new Date(NaN)
+  if (typeof b.unlockAt === 'string' && b.unlockAt !== '') {
+    unlockAt = new Date(b.unlockAt)
     const limit = new Date(now)
     limit.setFullYear(limit.getFullYear() + 50)
     if (Number.isNaN(unlockAt.getTime())) throw new InputError('Invalid time capsule date.')

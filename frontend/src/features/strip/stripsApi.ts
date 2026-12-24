@@ -20,10 +20,10 @@ export interface SavedStrip {
   shareToken: string | null
 }
 
-export interface NewStripPayload {
-  image: string // base64 JPEG
-  thumb: string
-  gif?: string
+export interface NewStripUpload {
+  image: Blob // JPEG
+  thumb: Blob // JPEG
+  gif?: Blob
   width: number
   height: number
   photoCount: number
@@ -40,8 +40,27 @@ export const stripFileUrl = (id: string, file: 'image' | 'thumb' | 'gif') => `/a
 export const shareImageUrl = (token: string) => `/api/shares/${token}/image`
 export const shareUrl = (token: string) => `${window.location.origin}/s/${token}`
 
-export const saveStrip = (payload: NewStripPayload) =>
-  apiRequest<{ strip: SavedStrip }>('/api/strips', { method: 'POST', body: JSON.stringify(payload) }).then((r) => r.strip)
+// Sent as multipart/form-data: the pictures as files, the details as text fields. No base64, so about a quarter smaller.
+export const saveStrip = (upload: NewStripUpload) => {
+  const form = new FormData()
+  form.append('image', upload.image, 'strip.jpg')
+  form.append('thumb', upload.thumb, 'thumb.jpg')
+  if (upload.gif) form.append('gif', upload.gif, 'strip.gif')
+  const details: Record<string, string> = {
+    width: String(upload.width),
+    height: String(upload.height),
+    photoCount: String(upload.photoCount),
+    layout: upload.layout,
+    frameId: upload.frameId,
+    caption: upload.caption,
+    backNote: upload.backNote,
+    backSong: upload.backSong,
+    backPlace: upload.backPlace,
+  }
+  for (const [name, value] of Object.entries(details)) form.append(name, value)
+  if (upload.unlockAt) form.append('unlockAt', upload.unlockAt)
+  return apiRequest<{ strip: SavedStrip }>('/api/strips', { method: 'POST', body: form }).then((r) => r.strip)
+}
 
 export const listStrips = (trash: boolean) =>
   apiRequest<{ strips: SavedStrip[] }>(`/api/strips${trash ? '?trash=1' : ''}`).then((r) => r.strips)

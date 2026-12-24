@@ -42,11 +42,27 @@ const jpeg = await sharp({ create: { width: 40, height: 60, channels: 3, backgro
 // The smallest valid GIF there is (1 x 1 pixel)
 const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64')
 
-const body = (extra: object = {}) => ({
-  image: jpeg.toString('base64'), thumb: jpeg.toString('base64'), gif: gif.toString('base64'),
-  width: 600, height: 1800, photoCount: 4, layout: 'vertical', frameId: 'classic-cream',
-  caption: 'Our day', backNote: 'Secret note', ...extra,
-})
+// The save form, as the browser sends it: pictures as files, details as text. A null value leaves that field out.
+const body = (extra: Record<string, string | Buffer | null> = {}) => {
+  const fields: Record<string, string | Buffer | null> = {
+    image: jpeg, thumb: jpeg, gif,
+    width: '600', height: '1800', photoCount: '4', layout: 'vertical', frameId: 'classic-cream',
+    caption: 'Our day', backNote: 'Secret note', ...extra,
+  }
+  const form = new FormData()
+  for (const [name, value] of Object.entries(fields)) {
+    if (value === null) continue
+    if (typeof value === 'string') form.append(name, value)
+    else form.append(name, new Blob([value]), `${name}.bin`)
+  }
+  return form
+}
+
+async function readResponse(res: Response) {
+  const buffer = Buffer.from(await res.arrayBuffer())
+  const json = res.headers.get('content-type')?.includes('json') ? JSON.parse(buffer.toString()) : null
+  return { status: res.status, json, buffer, headers: res.headers }
+}
 
 async function call(method: string, path: string, cookie = '', data?: unknown) {
   const res = await fetch(base + path, {
@@ -54,9 +70,17 @@ async function call(method: string, path: string, cookie = '', data?: unknown) {
     headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: `kike_session=${cookie}` }) },
     body: data === undefined ? undefined : JSON.stringify(data),
   })
-  const buffer = Buffer.from(await res.arrayBuffer())
-  const json = res.headers.get('content-type')?.includes('json') ? JSON.parse(buffer.toString()) : null
-  return { status: res.status, json, buffer, headers: res.headers }
+  return readResponse(res)
+}
+
+// Multipart: the browser sets the Content-Type and boundary itself
+async function callForm(path: string, cookie: string, form: FormData) {
+  const res = await fetch(base + path, {
+    method: 'POST',
+    headers: cookie ? { Cookie: `kike_session=${cookie}` } : {},
+    body: form,
+  })
+  return readResponse(res)
 }
 
 // The server re-encodes pictures, so check the result is a JPEG of the same size instead of the same bytes
@@ -67,8 +91,8 @@ async function assertJpeg(buffer: Buffer) {
   assert.equal(meta.height, 60)
 }
 
-const save = async (cookie: string, extra: object = {}) => {
-  const res = await call('POST', '/api/strips', cookie, body(extra))
+const save = async (cookie: string, extra: Record<string, string> = {}) => {
+  const res = await callForm('/api/strips', cookie, body(extra))
   assert.equal(res.status, 201, JSON.stringify(res.json))
   return res.json.strip.id as string
 }
@@ -133,20 +157,26 @@ test('another user cannot see or change a strip', async () => {
 test('bad input is refused with a clear message', async () => {
   const notAPicture = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(600, 7)])
   const fakeGif = Buffer.concat([Buffer.from('GIF89a'), Buffer.alloc(200, 1)])
-  const cases: [object, number][] = [
-    [{ image: 'not base64!' }, 400], [{ image: gif.toString('base64') }, 400], [{ gif: jpeg.toString('base64') }, 400],
-    [{ image: notAPicture.toString('base64') }, 400], [{ gif: fakeGif.toString('base64') }, 400],
-    [{ photoCount: 7 }, 400], [{ layout: 'circle' }, 400], [{ frameId: '../x' }, 400], [{ caption: 'x'.repeat(81) }, 400],
-    [{ unlockAt: '2020-01-01' }, 400], [{ unlockAt: 'soon' }, 400],
-    [{ image: Buffer.concat([jpeg, Buffer.alloc(5 * 1024 * 1024)]).toString('base64') }, 413],
-    [{ image: 'A'.repeat(9_000_000) }, 413],
+  const cases: [Record<string, string | Buffer | null>, number][] = [
+    [{ image: null }, 400], [{ thumb: null }, 400],
+    [{ image: gif }, 400], [{ gif: jpeg }, 400],
+    [{ image: notAPicture }, 400], [{ gif: fakeGif }, 400],
+    [{ photoCount: '7' }, 400], [{ width: '1.5' }, 400], [{ layout: 'circle' }, 400], [{ frameId: '../x' }, 400],
+    [{ caption: 'x'.repeat(81) }, 400], [{ unlockAt: '2020-01-01' }, 400], [{ unlockAt: 'soon' }, 400],
+    [{ image: Buffer.concat([jpeg, Buffer.alloc(5 * 1024 * 1024)]) }, 413],
+    [{ thumb: Buffer.concat([jpeg, Buffer.alloc(250 * 1024)]) }, 413],
   ]
   for (const [extra, status] of cases) {
-    const res = await call('POST', '/api/strips', ana, body(extra))
+    const res = await callForm('/api/strips', ana, body(extra))
     assert.equal(res.status, status, Object.keys(extra)[0])
     assert.ok(res.json.error)
   }
   assert.equal((await call('GET', '/api/strips/not-an-id', ana)).status, 404)
+})
+
+test('a save sent as JSON is refused, since the form is now multipart', async () => {
+  const res = await call('POST', '/api/strips', ana, { image: jpeg.toString('base64') })
+  assert.equal(res.status, 400)
 })
 
 test('a locked time capsule leaks nothing, then opens', async () => {
@@ -219,7 +249,7 @@ test('the 200 strip limit holds, even for saves at the same time', async () => {
      SELECT $1, '\\x00', '\\x00', 1, 1, 1, 'grid', 'film' FROM generate_series(1, $2::int)`,
     [anaId, 199 - rows[0].n],
   )
-  const results = await Promise.all([1, 2, 3].map(() => call('POST', '/api/strips', ana, body())))
+  const results = await Promise.all([1, 2, 3].map(() => callForm('/api/strips', ana, body())))
   assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409])
 })
 

@@ -1,21 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../lib/api'
 import { frameById, unlockDateToIso, type StripDesign } from './design'
-import {
-  FULL_SCALE,
-  MAX_UPLOAD_BYTES,
-  blobToBase64,
-  canvasToBlob,
-  compressedJpeg,
-  downloadBlob,
-  makeGif,
-  makePdf,
-  makeThumb,
-} from './output'
+import { FULL_SCALE, MAX_UPLOAD_BYTES, PREVIEW_SCALE, UPLOAD_HEADROOM_BYTES, GIF_MAX_BYTES } from './exportSizes'
+import { canvasToBlob, compressedJpeg, downloadBlob, makeGif, makePdf, makeThumb } from './output'
 import { loadFrameArt, loadKekiStickers, renderStrip } from './render'
 import { createShare, revokeShare, saveStrip, setInGallery, shareUrl, type SavedStrip } from './stripsApi'
 
 type Busy = 'save' | 'image' | 'pdf' | 'gif' | 'share' | null
+
+// The full-size strip, kept so save, download, and PDF share one render instead of drawing it again each time
+interface FullRender {
+  images: HTMLImageElement[]
+  design: StripDesign
+  artVersion: number
+  canvas: HTMLCanvasElement
+}
 
 interface Props {
   images: HTMLImageElement[]
@@ -28,8 +27,6 @@ interface Props {
   onNew: () => void
 }
 
-const GIF_MAX_BYTES = 1.5 * 1024 * 1024
-
 function formatDate(value: string): string {
   const [y, m, d] = value.split('-').map(Number)
   return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
@@ -37,6 +34,7 @@ function formatDate(value: string): string {
 
 export default function FinishStep({ images, design, signedIn, checkSignedIn, onRequireLogin, onBack, onNew }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const fullRef = useRef<FullRender | null>(null)
   const [busy, setBusy] = useState<Busy>(null)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<SavedStrip | null>(null)
@@ -61,8 +59,9 @@ export default function FinishStep({ images, design, signedIn, checkSignedIn, on
     }
   }, [design.frameId])
 
+  // The on-screen preview is small. The full size is only drawn when it is saved or downloaded.
   useEffect(() => {
-    if (canvasRef.current) renderStrip(canvasRef.current, images, design, { scale: FULL_SCALE })
+    if (canvasRef.current) renderStrip(canvasRef.current, images, design, { scale: PREVIEW_SCALE })
   }, [images, design, artVersion])
 
   // Saving, downloading, and sharing all need an account (D17).
@@ -96,16 +95,22 @@ export default function FinishStep({ images, design, signedIn, checkSignedIn, on
     })()
   }
 
+  // Reused while the photos, design, and loaded artwork stay the same. Save, download, and PDF all read from it.
   const fullCanvas = (): HTMLCanvasElement => {
+    const cached = fullRef.current
+    if (cached && cached.images === images && cached.design === design && cached.artVersion === artVersion) {
+      return cached.canvas
+    }
     const canvas = document.createElement('canvas')
     renderStrip(canvas, images, design, { scale: FULL_SCALE })
+    fullRef.current = { images, design, artVersion, canvas }
     return canvas
   }
 
   const ensureSaved = async (): Promise<SavedStrip> => {
     if (saved) return saved
     const canvas = fullCanvas()
-    const image = await compressedJpeg(canvas, MAX_UPLOAD_BYTES - 600 * 1024)
+    const image = await compressedJpeg(canvas, MAX_UPLOAD_BYTES - UPLOAD_HEADROOM_BYTES)
     const thumb = await makeThumb(canvas)
 
     // The animated GIF is a bonus. If it fails or is too big, the strip is saved without it.
@@ -118,9 +123,9 @@ export default function FinishStep({ images, design, signedIn, checkSignedIn, on
     }
 
     const strip = await saveStrip({
-      image: await blobToBase64(image),
-      thumb: await blobToBase64(thumb),
-      gif: gif ? await blobToBase64(gif) : undefined,
+      image,
+      thumb,
+      gif: gif ?? undefined,
       width: canvas.width,
       height: canvas.height,
       photoCount: images.length,
@@ -233,7 +238,7 @@ export default function FinishStep({ images, design, signedIn, checkSignedIn, on
             {saved ? 'Saved' : label('save', signedIn ? 'Save to my strips' : 'Sign in to save', 'Saving...')}
           </button>
           <button className="booth-secondary" type="button" onClick={onDownloadImage} disabled={disabled}>
-            {label('image', 'Download image', 'Preparing...')}
+            {label('image', 'Download strip (PNG)', 'Preparing...')}
           </button>
           <button className="booth-secondary" type="button" onClick={onDownloadPdf} disabled={disabled}>
             {label('pdf', 'Print-ready PDF (4x6 in)', 'Preparing...')}

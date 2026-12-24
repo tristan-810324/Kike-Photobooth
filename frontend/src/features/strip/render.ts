@@ -41,7 +41,7 @@ function photoGeometry(layout: PhotoLayout): Geometry {
   const k = 1000 / Math.max(layout.paper.width, layout.paper.height)
   const w = Math.round(layout.paper.width * k)
   const h = Math.round(layout.paper.height * k)
-  const footerH = Math.max(96, Math.round(h * 0.12))
+  const footerH = Math.max(100, Math.round(h * 0.1))
   const cells = layout.slots.map((s) => ({ x: s.x * w, y: s.y * h, w: s.width * w, h: s.height * h, rotate: 0 }))
   return { width: w, height: h + footerH, cells, footerY: h, footerH, card: false }
 }
@@ -51,7 +51,7 @@ const ART_HEIGHT = 1000
 function artGeometry(art: FrameArt): Geometry {
   const h = ART_HEIGHT
   const w = Math.round(art.aspect * h)
-  const footerH = Math.max(96, Math.round(h * 0.12))
+  const footerH = Math.max(100, Math.round(h * 0.1))
   const cells = art.slots.map(([x, y, sw, sh]) => ({ x: x * w, y: y * h, w: sw * w, h: sh * h, rotate: 0 }))
   return { width: w, height: h + footerH, cells, footerY: h, footerH, card: false, overlay: art }
 }
@@ -69,7 +69,7 @@ export function geometry(layout: LayoutId, n: number, frameId = 'classic-cream')
   if (layout === 'horizontal') {
     const w = 390
     const h = 293
-    const footerH = 120
+    const footerH = 100
     const cells = Array.from({ length: count }, (_, i) => ({ x: M + i * (w + GAP), y: M, w, h, rotate: 0 }))
     return { width: M * 2 + count * w + (count - 1) * GAP, height: M + h + footerH, cells, footerY: M + h, footerH, card: false }
   }
@@ -79,7 +79,7 @@ export function geometry(layout: LayoutId, n: number, frameId = 'classic-cream')
     const w = cols === 1 ? 520 : 300
     const h = cols === 1 ? 390 : 225
     const rows = Math.ceil(count / cols)
-    const footerH = 130
+    const footerH = 104
     const cells = Array.from({ length: count }, (_, i) => ({
       x: M + (i % cols) * (w + GAP),
       y: M + Math.floor(i / cols) * (h + GAP),
@@ -96,7 +96,7 @@ export function geometry(layout: LayoutId, n: number, frameId = 'classic-cream')
     const cardW = 340
     const cardH = 410
     const rows = Math.ceil(count / cols)
-    const footerH = 120
+    const footerH = 100
     const cells = Array.from({ length: count }, (_, i) => ({
       x: M + (i % cols) * (cardW + GAP),
       y: M + Math.floor(i / cols) * (cardH + GAP),
@@ -111,7 +111,7 @@ export function geometry(layout: LayoutId, n: number, frameId = 'classic-cream')
   // vertical (classic strip)
   const w = 520
   const h = 390
-  const footerH = 140
+  const footerH = 110
   const cells = Array.from({ length: count }, (_, i) => ({ x: M, y: M + i * (h + GAP), w, h, rotate: 0 }))
   const gridH = count * h + (count - 1) * GAP
   return { width: M * 2 + w, height: M + gridH + footerH, cells, footerY: M + gridH, footerH, card: false }
@@ -120,6 +120,16 @@ export function geometry(layout: LayoutId, n: number, frameId = 'classic-cream')
 export const stripSize = (layout: LayoutId, n: number, frameId?: string) => {
   const g = geometry(layout, n, frameId)
   return { width: g.width, height: g.height }
+}
+
+// Footer lines, measured from the top of the footer. Pure, so the spacing can be tested without a canvas.
+export const PILL_HEIGHT = 42
+export function footerPositions(footerH: number, hasCaption: boolean) {
+  return {
+    captionY: footerH * 0.18,
+    pillY: footerH * (hasCaption ? 0.58 : 0.45),
+    dateY: footerH - 12,
+  }
 }
 
 // Artwork frames are loaded once, then kept. renderStrip draws them only once they are here.
@@ -378,6 +388,7 @@ export function renderStrip(
   const cx = g.width / 2
   const top = g.footerY
   const H = g.footerH
+  const at = footerPositions(H, caption !== '')
   ctx.fillStyle = frame.ink
   ctx.strokeStyle = frame.ink
   ctx.textBaseline = 'middle'
@@ -385,12 +396,12 @@ export function renderStrip(
 
   if (caption) {
     ctx.font = `italic 600 34px ${fontById('fraunces').css}`
-    ctx.fillText(caption, cx, top + H * 0.22, g.width - M * 2)
+    ctx.fillText(caption, cx, top + at.captionY, g.width - M * 2)
   }
 
   // Brand pill: outline only, centered
-  const pillY = top + H * (caption ? 0.56 : 0.44)
-  const PILL_H = 42
+  const pillY = top + at.pillY
+  const PILL_H = PILL_HEIGHT
   ctx.font = `700 28px ${fontById('fredoka').css}`
   const pillW = ctx.measureText('Keki').width + 44
   ctx.lineWidth = 2.5
@@ -403,7 +414,7 @@ export function renderStrip(
     ctx.textAlign = 'center'
     ctx.font = `600 18px ${fontById('nunito').css}`
     ctx.globalAlpha = 0.85
-    ctx.fillText(date, cx, top + H - 18)
+    ctx.fillText(date, cx, top + at.dateY)
     ctx.globalAlpha = 1
   }
 

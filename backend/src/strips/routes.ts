@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
-import express, { Router, type Response } from 'express'
+import express, { Router, type NextFunction, type Request, type Response } from 'express'
+import multer from 'multer'
 import { pool } from '../db.js'
 import { requireAuth, type AuthLocals } from '../auth/middleware.js'
 import { saveLimiter } from '../rateLimit.js'
@@ -89,10 +90,42 @@ stripsRouter.param('id', (_req, res, next, id) => {
   else notFound(res)
 })
 
-// 5 MB of binary is about 6.7 MB as base64
-stripsRouter.post('/', saveLimiter, express.json({ limit: '7500kb' }), async (req, res) => {
+// The pictures come as files and the details as text fields. Files are kept in memory, never on disk.
+const stripForm = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_STRIP_BYTES, files: 3, fields: 20, fieldSize: 4 * 1024 },
+}).fields([
+  { name: 'image', maxCount: 1 },
+  { name: 'thumb', maxCount: 1 },
+  { name: 'gif', maxCount: 1 },
+])
+
+// Multer's own errors become the same clear messages as every other API error
+function readStripForm(req: Request, res: Response, next: NextFunction) {
+  stripForm(req, res, (err?: unknown) => {
+    if (!err) return next()
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return next(new InputError('This strip is larger than the 5 MB limit.', 413))
+      }
+      return next(new InputError('The strip could not be read. Please try again.', 400))
+    }
+    next(err)
+  })
+}
+
+const firstFile = (files: unknown, name: string): Buffer | undefined => {
+  const list = (files as Record<string, Express.Multer.File[] | undefined> | undefined)?.[name]
+  return list?.[0]?.buffer
+}
+
+stripsRouter.post('/', saveLimiter, readStripForm, async (req, res) => {
   const { userId } = res.locals as AuthLocals
-  const parsed = parseNewStrip(req.body)
+  const parsed = parseNewStrip(req.body, {
+    image: firstFile(req.files, 'image'),
+    thumb: firstFile(req.files, 'thumb'),
+    gif: firstFile(req.files, 'gif'),
+  })
 
   // Check and clean the pictures before anything is written. Only real images reach the database.
   const [image, thumb] = await Promise.all([

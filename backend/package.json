@@ -11,7 +11,7 @@
     "db:migrate": "tsx src/scripts/migrate.ts",
     "gallery:review": "tsx src/scripts/gallery-review.ts",
     "admin:create": "tsx src/scripts/create-admin.ts",
-    "test": "tsx --test test/api.test.ts"
+    "test": "tsx --test test/validate.test.ts test/api.test.ts"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
@@ -21,6 +21,7 @@
     "google-auth-library": "^11.4.1",
     "helmet": "^9.0.0",
     "jose": "^6.3.1",
+    "multer": "^2.5.0",
     "nodemailer": "^10.6.10",
     "pg": "^8.23.1",
     "sharp": "^0.35.6"
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
     "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
